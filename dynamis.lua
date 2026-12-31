@@ -113,14 +113,21 @@ function dynamis.window()
     local remaining = expiry and math.max(0, expiry - now);
     local text = remaining and string.format('%02d:%02d:%02d', math.floor(remaining / 3600),
         math.floor(remaining / 60) % 60, remaining % 60) or '--:--:--';
-    local flags = bit.bor(ImGuiWindowFlags_NoDecoration, ImGuiWindowFlags_AlwaysAutoResize, ImGuiWindowFlags_NoBackground);
+    local style = require('utils/windowstyle');
+    local c = global.session;
+    local flags = bit.bor(ImGuiWindowFlags_NoDecoration, ImGuiWindowFlags_AlwaysAutoResize);
+    style.pushFont(imgui.GetFont(), (global.baseFontSize or imgui.GetFontSize()) * (c.dynamisScale or c.scale));
+    imgui.PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0);
+    imgui.PushStyleVar(ImGuiStyleVar_WindowRounding, 8);
+    imgui.SetNextWindowBgAlpha(1 - (c.dynamisTransparency or 100) / 100);
     if imgui.Begin('dynamisWindow', true, flags) then
-        local style = require('utils/windowstyle');
         style.heading(style.emberText, 'Dynamis');
         imgui.SameLine();
         imgui.TextColored(clockColor(remaining), text);
     end
     imgui.End();
+    imgui.PopStyleVar(2);
+    imgui.PopFont();
 end
 
 return dynamis;

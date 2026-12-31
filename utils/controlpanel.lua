@@ -306,10 +306,15 @@ local function content(page,run,helm,dynamis,accent)
         toggle('Pool alert','poolAlert','poolalert');
         ui.EndTable();
     elseif page.id=='dynamis' then
-        windowButton('Dynamis','dyna',dynamis);
+        local action=dynamis.visible() and 'Hide Dynamis timer' or 'Show Dynamis timer';
+        if ui.Button(action) then run({'/lootz','dyna'}); end
+        style.appearanceFields(c,style.emberText,global.save,'dynamis',nil,nil,100);
     elseif page.id=='support' then
         ui.TextWrapped('Need help with Lootz or have a suggestion? Message me on Discord.');
         ui.TextColored(style.emberText,'@wee.one');
+        local _,remaining=ui.GetContentRegionAvail();
+        ui.SetCursorPosY(ui.GetCursorPosY()+math.max(0,remaining-ui.GetFontSize()));
+        ui.TextDisabled(addon.version);
     elseif page.id=='help' then
         require('help').draw();
     end

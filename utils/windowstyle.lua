@@ -354,12 +354,12 @@ function style.beginGeneral(id,accent)
     return true;
 end
 
-function style.generalAppearance(c,accent,save,key,size,opacity)
+function style.appearanceFields(c,accent,save,key,size,opacity,defaultTransparency)
     ui.Separator();
     style.heading(accent,'Appearance');
     local scaleKey,alphaKey=key..'Scale',key..'Transparency';
     local scale={math.floor((size or c[scaleKey] or global.session.scale)*100+0.5)};
-    local alpha={opacity or c[alphaKey] or global.session.transparency or 15};
+    local alpha={opacity or c[alphaKey] or defaultTransparency or global.session.transparency or 15};
     local width=math.min(ui.GetContentRegionAvail(),16*ui.GetFontSize());
     local changed,done=style.scaleField('Scale',scale,width);
     if changed then c[scaleKey]=scale[1]/100; end
@@ -367,11 +367,15 @@ function style.generalAppearance(c,accent,save,key,size,opacity)
     ui.SetNextItemWidth(width);
     if ui.SliderInt('##Transparency',alpha,0,100,'%d%%',ImGuiSliderFlags_AlwaysClamp) then c[alphaKey]=alpha[1]; end
     if ui.IsItemDeactivatedAfterEdit() or done then save(); end
-    if ui.SmallButton('Use global appearance') then
+    if ui.SmallButton(defaultTransparency and 'Reset appearance' or 'Use global appearance') then
         c[scaleKey],c[alphaKey]=nil,nil;
         if size then c.scale,c.transparency=1,15; end
         save();
     end
+end
+
+function style.generalAppearance(c,accent,save,key,size,opacity)
+    style.appearanceFields(c,accent,save,key,size,opacity);
     ui.Separator();
     style.heading(accent,'Results');
 end

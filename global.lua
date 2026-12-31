@@ -65,6 +65,7 @@ function global.loadProfile(config)
     config.scale=clamp(config.scale) or 1;
     config.poolScale=clamp(config.poolScale);
     config.sessionScale=clamp(config.sessionScale);
+    config.dynamisScale=clamp(config.dynamisScale);
     if config.digging then config.digging.windowScale=clamp(config.digging.windowScale); end
     for name,value in pairs(config.fontScales or {}) do config.fontScales[name]=clamp(value); end
     global.session=config;
