@@ -24,7 +24,7 @@ function help.draw()
     command('session', 'Show or hide Session when populated. /lootz drops also works.');
     ui.TextWrapped('Session shows live Steal and Mug cooldowns. The numbers beside Steal and Mug count successful and failed attempts since the last session reset.');
     command('pool', 'Show or hide the treasure pool.');
-    ui.TextWrapped('Treasure pool > Inventory Count Display controls the Inv column. Choose Never, Always, or On hover to show it when the pool expands. The count includes copies in bags plus one for an item on a storage slip.');
+    ui.TextWrapped('Treasure pool > Inventory Count Display controls the Own column. Choose Never, Always, or On hover to show it when the pool expands. The count includes copies in bags plus one for an item on a storage slip.');
     command('history', 'Show or hide the history of items that entered the pool.');
     command('common', 'Show or hide common items in pool history.');
     command('dyna', 'Show or hide the Dynamis timer until you change zones.');

@@ -60,7 +60,7 @@ local function drawPool(pool, hovered)
     if hovered then table.insert(columns, 'Lot'); end
     table.insert(columns, 'Item');
     if hovered then table.insert(columns, 'Pass'); end
-    if showInv then table.insert(columns, 'Inv'); end
+    if showInv then table.insert(columns, 'Own'); end
     if showWinner then table.insert(columns, 'Winner'); end
     table.insert(columns, 'Time');
     if showPri then table.insert(columns, 'Pri'); end
@@ -79,7 +79,7 @@ local function drawPool(pool, hovered)
     imgui.TableNextRow();
     for _, label in ipairs(columns) do
         imgui.TableNextColumn();
-        if label=='Inv' then
+        if label=='Own' then
             style.pushFont(imgui.GetFont(),style.headingSize(imgui.GetFontSize()));
             local width=imgui.CalcTextSize(label);
             badgeWidth=math.max(badgeWidth,width);
