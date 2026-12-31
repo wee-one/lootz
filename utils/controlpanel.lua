@@ -121,12 +121,13 @@ end
 
 local pages = {
     defaultPage,
-    {id='session', label='Session', icon=ICON_FA_GIFT},
+    {id='session', label='Session', icon=ICON_FA_CLOCK},
     {id='pool', label='Treasure pool', icon=ICON_FA_GEM},
     {id='digging', label='Digging', icon=ICON_FA_FEATHER, accent=const.colors.chocobo},
     {id='helm', label='HELM', icon=ICON_FA_LEAF},
     {id='fishing', label='Fishing', icon=ICON_FA_FISH, accent=const.colors.ocean},
     {id='dynamis', label='Dynamis', icon=ICON_FA_HOURGLASS},
+    {id='support', label='Support', icon=ICON_FA_HEADSET},
 };
 local helpPage = {id='help', label='Help'};
 function panel.openPage(id)
@@ -306,6 +307,9 @@ local function content(page,run,helm,dynamis,accent)
         ui.EndTable();
     elseif page.id=='dynamis' then
         windowButton('Dynamis','dyna',dynamis);
+    elseif page.id=='support' then
+        ui.TextWrapped('Need help with Lootz or have a suggestion? Message me on Discord.');
+        ui.TextColored(style.emberText,'@wee.one');
     elseif page.id=='help' then
         require('help').draw();
     end
