@@ -1,353 +1,176 @@
--- Based on the treasure pool addon.
+addon.name    = 'lootz';
+addon.author  = 'Weeone';
+addon.version = 'Build 2026.12.31.0';
 
-addon.name = 'lootz'
-addon.author = 'weeone'
-addon.version = '0.1'
+require('common');
+const       = require('const');
+global      = require('global');
+packets     = require('utils/packets');
+local inventory = require('inventory');
+local dynamis = require('dynamis');
 
-require 'common'
-local imgui = require("imgui");
-local settings = require('settings');
-local tools = require('tools');
-local chat = require('chat');
---local player = AshitaCore:GetMemoryManager():GetPlayer();
+-- Helpers & Modules
+tools       = require('tools');
+pool        = require('pool');
+fishing     = require('fishing/init');
+digging     = require('digging/init');
+session     = require('session');
+poolHistory = require('poolhistory');
+local helm = require('helm/init');
+local modules = require('utils/modules');
+local panel = require('utils/controlpanel');
+local runBaseCommand;
 
-local defaultConfig = T{
-		scale = 1,
-		showSummary = true,
-		showPool = true,
-		showPri = false,
-		hideCommon = false,
-		pri1Label = '1',
-		pri2Label = '2',
-		pri3Label = 'FL',
-		pri4Label = 'FL',
-		pri5Label = 'FL'
-	};
-
-local config = settings.load(defaultConfig);
-
---local tsTable = {}
--- library of colors
-local red = {1.0, 0.0, 0.0, 1.0};
-local yellow = {1.0, 1.0, 0.4, 1.0};
-local green = {0.5, 1.0, 0.5, 1.0};
-local purple = {0.7,0.5,1.0,1.0};
-local gray = {1.0, 1.0, 1.0, 0.6};
-local darkRed = {0.651, 0.086, 0.063, 1}
-
--- /colors
-
---  formatting vars
-local longestItem = 'lootz: ';
-local longestSummary = '';
-local iLen = 0;
-local checkILen = 0;
-local longestName = '';
-local nLen = 0;
-local checkNLen = 0;
-local winner = '';
-local lotSep = '';
-local priSep = '';
-local lotMask = '';
-local dev_pri = false;
-local commonCount = 0;
--- /formatting
-
-
+local sessionState=require('utils/sessionstate');
+sessionState.load();
 
 ashita.events.register('load', 'load_cb', function()
-
+    inventory.resync();
+    session.seedPool();
+    session.updateRecasts();
+    panel.loadFonts();
+    modules.dispatch('load');
+    print('[Lootz] Type /lootz to open settings or individual views.');
 end);
 
-ashita.events.register('d3d_present', 'present_cb', function ()
-	
-	local player = GetPlayerEntity();
-	-- hide window
-	if (player == nil) then -- when zoning
-		return;
-	end
-	if string.match(tools.GetMenuName(), 'map') or string.match(tools.GetMenuName(), 'fulllog') then -- looking at map or log
-		return; 
-	end
-	local pool = tools.getTreasurePool()
-		
-	-- determine formatting for loot table
-	for k, v in pairs(pool) do
-		--identify max item length
-		checkILen = string.len(v.Name);
-		if checkILen > iLen then
-			iLen = checkILen;
-			longestItem = v.Name;
-		end;
-		
-		--identify max player name length with role result
-		if v.item.WinningLot > 0 then
-			lotSep = ' | ';
-			lotMask = ' (999)';
-			winner = ' | ' .. v.item.WinningEntityName .. " (" .. v.item.WinningLot ..") :";
-			checkNLen = string.len(winner);
-			if checkNLen > nLen then
-				nLen = checkNLen;
-				longestName = v.item.WinningEntityName;
-			end
-		end;
-		-- if there is dynamis gear in the pool show ronin priority
-		if (tools.prios[v.Name] ~= nill or dev_pri) and config.showPri then
-			priSep = ' | ';
-		end;
-	end;
-	-- treasure pool window
-	if (table.getn(pool) > 0 and config.showPool) then
-		imgui.SetNextWindowBgAlpha(0.75);
-		imgui.SetNextWindowSize({ windowSize, -1, }, ImGuiCond_Always);
-		
-		if (imgui.Begin('poolWindow', true, bit.bor(ImGuiWindowFlags_NoDecoration))) then
-
-			-- testing
-			--imgui.Text(tostring(table.getn(pool)) .. ' ' .. tostring(config.showSummary) .. ' ' .. tostring(config.showPool))
-
-			imgui.SetWindowFontScale(config.scale)
-			-- table header
-			if table.getn(pool) > 0 then
-				imgui.Text('Loots: ')
-				if lotSep ~= '' then -- someone rolled
-					imgui.SameLine();
-					imgui.SetCursorPosX(imgui.CalcTextSize('10:  ' .. longestItem));
-					imgui.Text(' | Winner:');
-				end;
-
-				imgui.SameLine();
-				imgui.SetCursorPosX(imgui.CalcTextSize('10:  ' .. longestItem .. lotSep .. longestName .. lotMask));
-				imgui.Text(' | Time:');
-				if priSep ~= '' then -- there is gear in the pool
-					imgui.SameLine();
-					imgui.SetCursorPosX(imgui.CalcTextSize('10:  ' .. longestItem .. lotSep .. longestName .. lotMask .. ' | 9:99 '));
-					imgui.Text(' | Pri:');
-				end;
-				longestSummary = string.len(longestItem) > string.len(longestSummary) and longestItem or longestSummary; 
-			end;
-			for k, v in pairs(pool) do
-				
-				local timeRemaining = math.floor(tools.getTimeRemaining(v))
-				local mins = math.floor(timeRemaining / 60);
-				local secs = timeRemaining % 60;
-				local strSecs = (secs < 10) and '0'..tostring(secs) or tostring(secs);
-				local color = {}
-				imgui.Text(k .. ':');
-				imgui.SameLine();
-				imgui.SetCursorPosX(imgui.CalcTextSize('10:  '));
-				
-				imgui.TextColored(tools.getColor(v.Name),v.Name)
-
-				if lotSep ~= '' then
-					imgui.SameLine();
-					imgui.SetCursorPosX(imgui.CalcTextSize('10:  ' .. longestItem));
-					imgui.Text(lotSep);
-				end;
-				if v.item.WinningLot > 0 then
-					
-					imgui.SameLine();
-					imgui.SetCursorPosX(imgui.CalcTextSize('10:  ' .. longestItem .. lotSep));
-					winner =  v.item.WinningEntityName .. " (" .. v.item.WinningLot ..") ";
-					imgui.Text(winner);
-					
-				end;
-				
-				if timeRemaining < 30 then
-					color = red
-				elseif timeRemaining < 120 then
-					color = yellow
-				else
-					color = green
-				end
-				imgui.SameLine();
-				imgui.SetCursorPosX(imgui.CalcTextSize('10:  ' .. longestItem .. lotSep .. longestName .. lotMask));
-				imgui.Text(' |');
-				imgui.SameLine();
-				imgui.TextColored(color,tostring(mins) .. ':' .. strSecs)
-				
-				if priSep ~= '' then
-					imgui.SameLine();
-					imgui.Text('| ');
-				end;
-				if tools.prios[v.Name] ~= nil or dev_pri then
-					if priSep ~= '' then
-						imgui.SameLine();
-						if dev_pri and tools.prios[v.Name] == nil then tools.prios[v.Name] = 0 end;
-						--imgui.Text(tostring(tools.prios[v.Name]) .. ' ' .. tostring(math.abs(mins-5)));
-						if tonumber(tools.prios[v.Name]) == 1 then imgui.Text(config.pri1Label) end;
-						if tonumber(tools.prios[v.Name]) == 2 then imgui.Text(config.pri2Label) end;
-						if tonumber(tools.prios[v.Name]) == 3 then imgui.Text(config.pri3Label) end;
-						if tonumber(tools.prios[v.Name]) == 4 then imgui.Text(config.pri4Label) end;
-						if tonumber(tools.prios[v.Name]) >= 5 then imgui.Text(config.pri5Label) end;
-					end;
-					if v.item.WinningLot == 0 and math.abs(mins-5) > tools.prios[v.Name] then
-						tools.prios[v.Name] = math.abs(mins-5)
-					end;
-				end;
-			
-			end;
-		end;
-	end;	
-	-- history window
-	if config.showSummary and table.getn(tools.dropList) > 0 then
-		imgui.SetNextWindowBgAlpha(0.75);
-		imgui.SetNextWindowSize({ windowSize, -1, }, ImGuiCond_Always);
-		if (imgui.Begin('poolHistoryWindow', true, bit.bor(ImGuiWindowFlags_NoDecoration))) then
-			imgui.SetWindowFontScale(config.scale)
-			-- summary
-			longestSummary = string.len(longestItem) > string.len(longestSummary) and longestItem or longestSummary; 
-				imgui.Separator();
-				imgui.Text('Loot Pool History:');
-				imgui.Separator();
-
-			table.sort(tools.dropList);
-			for i, v in pairs(tools.dropList) do
-				-- print(table.concat(tools.getColor(v)))
-				-- print(table.concat(gray))
-				lootColor = tools.getColor(v);
-				if  not config.hideCommon or (config.hideCommon and table.concat(lootColor) ~= table.concat(gray)) then
-
-					imgui.TextColored(tools.getColor(v),v)
-					imgui.SameLine();
-					imgui.SetCursorPosX(imgui.CalcTextSize(longestSummary .. ': '));
-					imgui.Text(' : ' ..tostring(tools.dropHistory[v]));
-				end;
-				-- count common
-				if table.concat(lootColor) == table.concat(gray) then
-					commonCount = commonCount+1;
-				end;
-			end;
-			if config.hideCommon then
-				imgui.Separator();
-				imgui.TextColored(gray,'Hidden')
-				imgui.SameLine();
-				imgui.SetCursorPosX(imgui.CalcTextSize(longestSummary .. ': '));
-				imgui.Text(' : '  .. tostring(commonCount))
-				commonCount = 0;
-			end;
-		end
-	end
-	-- reset variables for next check.
-	longestItem = 'lootz: ';
-	longestName = '';
-	lotSep = '';
-	priSep = '';
-	lotMask = '';
-	iLen = 0;
-	nLen = 0;
-
+ashita.events.register('unload', 'lootz_save_sessions', function()
+    digging.pauseTimer();
+    fishing.update();
+    sessionState.update(true);
 end);
 
-local function print_help(isError)
-    -- Print the help header..
-    if (isError) then
-        print(chat.header(addon.name):append(chat.error('Invalid command syntax for command: ')):append(chat.success('/' .. addon.name)));
-    else
-        print(chat.header(addon.name):append(chat.message('Available commands:')));
+ashita.events.register('d3d_present', 'present_cb', function()
+    sessionState.update();
+    fishing.update();
+    digging.inventoryChanged(inventory.update());
+    digging.update();
+    local hidden=tools.hideWindows();
+    helm.update(hidden);
+    modules.dispatch('update');
+    if hidden then digging.pauseTimer(); return; end
+    panel.beginFrame();
+    panel.draw(runBaseCommand, helm, dynamis);
+    session.window();
+    local treasure = tools.getTreasurePool();
+    pool.window(treasure);
+    modules.dispatch('treasurePool', treasure);
+    poolHistory.window();
+    fishing.window();
+    digging.window();
+    helm.window();
+    dynamis.window();
+    modules.dispatch('window');
+    panel.endFrame();
+end);
+
+ashita.events.register('text_in', 'Lootz_HandleText', function(e)
+    if (string.match(e.message, '1%] ') or string.match(e.message, '2%] ') or string.match(e.message, '> ')) then
+        local duration=require('utils/chest').discern(e.message);
+        if duration then
+            local hint={message='You discern the illusion will remain for '..duration,
+                mode=e.mode or 0,injected=e.injected,filtered=true};
+            session.textIn(hint);
+            modules.dispatch('textIn',hint);
+        end
+        return;
+    end
+    dynamis.textIn(e);
+    session.textIn(e);
+    fishing.textIn(e);
+    digging.textIn(e);
+    helm.textIn(e);
+    modules.dispatch('textIn', e);
+end);
+
+ashita.events.register('packet_in', 'packet_in_cb', function(e)
+    local changes = inventory.packetIn(e);
+    digging.inventoryChanged(changes);
+    session.packetIn(e, changes);
+    fishing.packetIn(e, changes);
+    digging.packetIn(e);
+    helm.packetIn(e);
+    modules.dispatch('packetIn', e);
+end);
+
+ashita.events.register('packet_out', 'packet_out_cb', function(e)
+    session.packetOut(e);
+    fishing.packetOut(e);
+    digging.packetOut(e);
+    helm.packetOut(e);
+    modules.dispatch('packetOut', e);
+end);
+
+runBaseCommand = function(args)
+    dynamis.commands(args);
+    fishing.commands(args);
+    digging.commands(args);
+    helm.commands(args);
+    pool.commands(args);
+    poolHistory.commands(args);
+    session.commands(args);
+
+    if (#args == 2 and args[2]:any('reset')) then
+        sessionState.reset();
+        return;
     end
 
-    local cmds = T{
-        { '/lootz help','Displays the addons help information.' },
-		{ '/lootz scale xx','Sets the scale of the text 0 - 1.' },
-		{ '/lootz showhistory or showsummary','Toggles visibility of treasure pool history. Off by default.' },
-		{ '/lootz showpool','Toggles visibility of loot pool window. On by default.' },
-		{ '/lootz hidecommon','Toggles visibility of non-colored items in the history.' },
-		{ '/lootz usepri','Shows a priority column in the treasure pool for dynamis gear. Helps with loot rules. 1 > 2 > FL' },
-		{ '/lootz pri1Label','Changes the label for priority 1' },
-		{ '/lootz pri2Label','Changes the label for priority 2' },
-		{ '/lootz pri3Label','Changes the label for priority 3' },
-		{ '/lootz pri4Label','Changes the label for priority 4' },
-		{ '/lootz pri5Label','Changes the label for priority 5' },
-		{ '/lootz reset','Clears the treasure pool history.' },
-    };
+    if (#args == 3 and args[2]:any('scale')) then
+        local newScale = args[3]:number();
+        if (newScale ~= nil and newScale > 0) then
+            global.session.scale = math.max(0.1,math.min(2,newScale));
+            global.save();
+        end
+        return;
+    end
 
-    -- Print the command list..
-    cmds:ieach(function (v)
-        print(chat.header(addon.name):append(chat.error('Usage: ')):append(chat.message(v[1]):append(' - ')):append(chat.color1(6, v[2])));
-    end);
+    if (#args == 3 or #args == 4) and args[2]:any('watch', 'farm') then
+        local action = #args == 3 and 'toggle' or args[3]:lower();
+        local term = args[#args]:gsub('[_%s]+', ' '):match('^%s*(.-)%s*$');
+        if term == '' then return; end
+        local terms = global.session.farmTerms;
+        for i, watch in ipairs(terms) do
+            if watch.name:lower() == term:lower() then
+                if action == 'remove' then table.remove(terms, i);
+                elseif action == 'toggle' then watch.enabled = not watch.enabled;
+                elseif action == 'add' and not watch.enabled then watch.enabled = true;
+                else return; end
+                sessionState.watchChanged();
+                return;
+            end
+        end
+        if action == 'toggle' or action == 'add' then
+            table.insert(terms, T{name=term, enabled=true});
+            sessionState.watchChanged();
+        end
+    end
 end
 
-ashita.events.register('command','command_cb', function (e)
+ashita.events.register('command', 'command_cb', function(e)
+    local args = e.command:args();
+    if args[1] ~= '/lootz' then return; end
+    if #args == 2 and args[2]:lower() == 'help' then
+        panel.openPage('help');
+        return;
+    end
+    if #args == 1 or (#args == 2 and args[2]:lower() == 'settings') then
+        panel.toggle();
+        return;
+    end
+    modules.dispatch('commands', args);
+    runBaseCommand(args);
+end);
 
-
-     local args = e.command:args();
-     if (#args == 0 or args[1] ~= '/lootz') then
-        return;
-    end
-	
-	if (#args == 2 and (args[2]:any('help'))) then
-		print_help(false);
-        return;
-    end
-	
-	if (#args == 2 and args[2]:any('reset')) then
-		tools.dropHistory = {};
-		tools.dropList = {};
-        return;
-    end
-	if (#args == 3 and args[2]:any('scale')) then
-        config.scale = args[3]:number();
-
-		settings.save();
-        return;
-    end
-	if (#args == 2 and args[2]:any('showpool')) then
-       config.showPool = not config.showPool;
-
-		settings.save();
-        return;
-    end
-	if (#args == 2 and args[2]:any('hideCommon')) then
-       config.hideCommon = not config.hideCommon;
-
-		settings.save();
-        return;
-    end
-	if (#args == 2 and (args[2]:any('showsummary') or args[2]:any('showhistory') or args[2]:any('hist'))) then
-       config.showSummary = not config.showSummary
-
-		settings.save();
-        return;
-    end
-	if (#args == 2 and (args[2]:any('usepri'))) then
-       config.showPri = not config.showPri
-		settings.save();
-        return;
-    end
-	if (#args == 3 and (args[2]:any('pri1label'))) then
-       config.pri1Label = args[3];
-		settings.save();
-        return;
-    end
-	if (#args == 3 and (args[2]:any('pri2label'))) then
-       config.pri2Label = args[3];
-		settings.save();
-        return;
-    end
-	if (#args == 3 and (args[2]:any('pri3label'))) then
-       config.pri3Label = args[3];
-		settings.save();
-        return;
-    end
-	if (#args == 3 and (args[2]:any('pri4label'))) then
-       config.pri4Label = args[3];
-		settings.save();
-        return;
-    end
-	if (#args == 3 and (args[2]:any('pri5label'))) then
-       config.pri5Label = args[3];
-		settings.save();
-        return;
-    end
- end);
- 
- settings.register('settings', 'settings_update', function(s)
-    -- Update the settings table..
+local profile = global.manageSettings.settings_path();
+global.manageSettings.register('settings', 'settings_update', function(s)
     if (s ~= nil) then
-        config = s;
+        local nextProfile = global.manageSettings.settings_path();
+        local changed=profile~=nextProfile;
+        profile=nextProfile;
+        global.loadProfile(s);
+        if changed then
+            fishing.changeProfile();
+            sessionState.load();
+        end
+        digging.loadSettings();
     end
-
-    -- Save the current settings..
-    settings.save();
 end);

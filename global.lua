@@ -1,0 +1,82 @@
+require('common');
+
+local global = {};
+
+global.defaultConfig = T{
+    scale = 1,
+    scrollItems = true,
+    visibleItems = 10,
+    sortOrders = T{},
+    ownership = 'Always',
+    font = 'Ashita',
+    transparency = 15,
+    pinFishing = false,
+    fishing = T{showIcons=true,scrollItems=true,visibleItems=10,showResults=true},
+    sessionState = T{},
+    poolHistoryState = T{},
+    showSummary = true,
+    showPool = true,
+    showPri = false,
+    hideCommon = false,
+	showDigResults = true,
+    showDrops = true,
+    showStealTimer = true,
+    showMugTimer = true,
+    showSessionIcons = true,
+    showPoolIcons = true,
+    showHistoryIcons = true,
+    showChestTimer = true,
+    chestUnlocks = T{},
+    showFarmList = true,
+    farmTerms = T{},
+    showObtained = true,
+    showStolen = true,
+    showGil = true,
+    includeDigging = true,
+    includeHelm = true,
+    includeFishing = true,
+    priLabel = T{ '1', '2', 'FL', 'FL', 'FL' },
+    poolVolume = 100,
+    obtainVolume = 100,
+    stealVolume = 100,
+    poolAlert = true,
+    stealAlert = true,
+    obtainAlert = true,
+    digging = T{
+        neverShow = false,
+        activeSeconds = 0,
+        history = T{},
+        showIcons = true,
+        level = 0,
+        fail = 0,
+        success = 0,
+        greens = 0,
+        items = T{},
+    },
+};
+
+global.manageSettings = require('settings');
+function global.loadProfile(config)
+    if config.ownership=='Off' then config.ownership='Never'; end
+    if config.ownership=='Inline' or not config.ownership then config.ownership='Always'; end
+    local function clamp(value)
+        if value then return math.max(0.1,math.min(2,value)); end
+    end
+    config.scale=clamp(config.scale) or 1;
+    config.poolScale=clamp(config.poolScale);
+    config.sessionScale=clamp(config.sessionScale);
+    if config.digging then config.digging.windowScale=clamp(config.digging.windowScale); end
+    for name,value in pairs(config.fontScales or {}) do config.fontScales[name]=clamp(value); end
+    global.session=config;
+end
+global.loadProfile(global.manageSettings.load(global.defaultConfig));
+
+if (global.session.digging.items == nil) then
+    global.session.digging.items = T{};
+end
+
+global.save = function()
+    global.manageSettings.save();
+end;
+
+return global;
