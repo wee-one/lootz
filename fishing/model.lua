@@ -99,7 +99,7 @@ function model.record(name,count,outcome,hq,id,cast)
         s.landed,s.count = s.landed+1,s.count+count;
         s.last,s.scrollTo = key,key;
         local item = hq and 'HQ '..name or name;
-        for i=1,count do tools.addObtainHistory(item,'fishing',nil,id); end
+        tools.addObtainHistory(item,'fishing',nil,id,count);
         session.itemArrow = const.colors.white;
         session.stealArrow,session.gilArrow = const.colors.dim,const.colors.dim;
     else

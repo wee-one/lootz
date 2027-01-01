@@ -153,7 +153,7 @@ function view.draw()
     style.pushFont(ui.GetFont(),(global.baseFontSize or ui.GetFontSize())*scale);
     local size,layout=ui.GetFontSize(),ui.GetStyle();
     local rows={showIcons=c.showIcons, opacity=opacity};
-    local limit=style.itemLimit(c);
+    local limit=style.itemLimit(c,history);
     local width=style.gatheringContentWidth();
     if c.showResults~=false and history and #c.history>0 then
         width=math.max(width,historyWidth(c,s,limit,size,layout));
@@ -190,6 +190,7 @@ function view.draw()
         local switch,clear,toggle=style.sessionControls(history,c.showResults~=false,accent,'Fishing');
         if switch then
             history,page=not history,nil;
+            limit=style.itemLimit(c,history);
             if c.showResults==false then c.showResults=true; global.save(); end
         end
         if clear then

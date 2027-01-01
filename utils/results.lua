@@ -204,7 +204,7 @@ function results.draw(rows,order,size,accent,latest,child,limit,lost,lostTitle,l
         ui.PushStyleColor(ImGuiCol_ChildBg,{0,0,0,0});
         ui.BeginChild(child,{0,ui.GetTextLineHeightWithSpacing()*limit},0,ImGuiWindowFlags_AlwaysVerticalScrollbar);
     end
-    local editable=key and (key=='digging' or key=='fishing' or key:match('^helm_'));
+    local editable=key and (key=='digging' or key=='fishing' or key=='crafting' or key:match('^helm_'));
     drawRows(rows,order,size,accent,latest,false,editable);
     if lost and #lost>0 then
         if #rows>0 then ui.Separator(); end

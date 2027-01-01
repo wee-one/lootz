@@ -1,6 +1,6 @@
 addon.name    = 'lootz';
 addon.author  = 'Weeone';
-addon.version = 'Build 2026.12.31.3';
+addon.version = 'Build 2027.01.01.0';
 
 require('common');
 const       = require('const');
@@ -13,6 +13,7 @@ local dynamis = require('dynamis');
 tools       = require('tools');
 pool        = require('pool');
 fishing     = require('fishing/init');
+crafting    = require('crafting/init');
 digging     = require('digging/init');
 session     = require('session');
 poolHistory = require('poolhistory');
@@ -36,12 +37,14 @@ end);
 ashita.events.register('unload', 'lootz_save_sessions', function()
     digging.pauseTimer();
     fishing.update();
+    crafting.update();
     sessionState.update(true);
 end);
 
 ashita.events.register('d3d_present', 'present_cb', function()
     sessionState.update();
     fishing.update();
+    crafting.update();
     digging.inventoryChanged(inventory.update());
     digging.update();
     local hidden=tools.hideWindows();
@@ -56,6 +59,7 @@ ashita.events.register('d3d_present', 'present_cb', function()
     modules.dispatch('treasurePool', treasure);
     poolHistory.window();
     fishing.window();
+    crafting.window();
     digging.window();
     helm.window();
     dynamis.window();
@@ -87,6 +91,7 @@ ashita.events.register('packet_in', 'packet_in_cb', function(e)
     digging.inventoryChanged(changes);
     session.packetIn(e, changes);
     fishing.packetIn(e, changes);
+    crafting.packetIn(e);
     digging.packetIn(e);
     helm.packetIn(e);
     modules.dispatch('packetIn', e);
@@ -95,6 +100,7 @@ end);
 ashita.events.register('packet_out', 'packet_out_cb', function(e)
     session.packetOut(e);
     fishing.packetOut(e);
+    crafting.packetOut(e);
     digging.packetOut(e);
     helm.packetOut(e);
     modules.dispatch('packetOut', e);
@@ -103,6 +109,7 @@ end);
 runBaseCommand = function(args)
     dynamis.commands(args);
     fishing.commands(args);
+    crafting.commands(args);
     digging.commands(args);
     helm.commands(args);
     pool.commands(args);
@@ -169,6 +176,7 @@ global.manageSettings.register('settings', 'settings_update', function(s)
         global.loadProfile(s);
         if changed then
             fishing.changeProfile();
+            crafting.changeProfile();
             sessionState.load();
         end
         digging.loadSettings();

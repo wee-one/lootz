@@ -71,7 +71,7 @@ function editor.endRow(name,itemId)
 end
 
 function editor.popup(hobby,accent)
-    local id='##lootz_item_price';
+    local id=style.pricePopupId;
     if requested then
         prices.refresh();
         editing=newEdit(requested.name,requested.icon,hobby);

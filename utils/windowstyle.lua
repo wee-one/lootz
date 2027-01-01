@@ -58,8 +58,15 @@ function style.buttons(accent, flat)
 end
 
 -- Reserve the header space without leaving invisible click targets.
+style.pricePopupId='##lootz_item_price';
+local function windowHovered()
+    -- The price editor takes hover from its parent, even while editing the same row.
+    return ui.IsWindowHovered(bit.bor(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem, ImGuiHoveredFlags_ChildWindows))
+        or ui.IsPopupOpen(style.pricePopupId,0);
+end
+
 function style.headerControls(width)
-    if ui.IsWindowHovered(bit.bor(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem, ImGuiHoveredFlags_ChildWindows)) then
+    if windowHovered() then
         return true;
     end
     ui.Dummy({width,ui.GetFontSize()});
@@ -171,10 +178,11 @@ function style.switch(label, value, accent)
 end
 
 -- Reserve the maximum's width before drawing the bar, including inside tables.
-function style.includeResults(hobby, accent)
+function style.includeResults(hobby, accent, inSession)
     local key = 'include' .. (hobby == 'HELM' and 'Helm' or hobby);
     local value = {global.session[key] == true};
-    if style.switch('Include results from ' .. hobby, value, accent) then
+    local label = inSession and 'Include results from ' .. hobby or 'Include ' .. hobby .. ' results in session';
+    if style.switch(label, value, accent) then
         global.session[key] = value[1];
         global.save();
     end
@@ -244,10 +252,14 @@ function style.confirmButtons(width,tip)
     return iconButton(ICON_FA_CHECK,tip,const.colors.green);
 end
 
-function style.sessionControls(history,visible,accent,name,note)
-    local left,width=ui.GetCursorPosX(),ui.GetContentRegionAvail();
-    local switch=iconButton(history and ICON_FA_LIST_UL or ICON_FA_CLOCK_ROTATE_LEFT,
+function style.historyToggle(history,accent)
+    return iconButton(history and ICON_FA_LIST_UL or ICON_FA_CLOCK_ROTATE_LEFT,
         history and 'Show results' or 'Show history',accent);
+end
+
+local function sessionButtons(history,visible,accent,popup)
+    local left,width=ui.GetCursorPosX(),ui.GetContentRegionAvail();
+    local switch=style.historyToggle(history,accent);
     ui.SameLine();
     local eye=visible and ICON_FA_EYE_SLASH or ICON_FA_EYE;
     local toggle=iconButton(eye,visible and 'Hide' or 'Show',accent);
@@ -256,8 +268,15 @@ function style.sessionControls(history,visible,accent,name,note)
     ui.PopFont();
     ui.SameLine();
     ui.SetCursorPosX(left+width-clearWidth);
-    local popup='Clear '..name..' session?';
     if iconButton(ICON_FA_TRASH,'Clear session',accent) then ui.OpenPopup(popup); end
+    return switch,toggle;
+end
+
+function style.sessionControls(history,visible,accent,name,note)
+    local popup='Clear '..name..' session?';
+    local switch,toggle=false,false;
+    if windowHovered() then switch,toggle=sessionButtons(history,visible,accent,popup); end
+    -- A confirmation remains interactive when the pointer leaves the parent.
     local clear=false;
     if style.beginActivityPopup(popup,accent) then
         ui.TextUnformatted(popup);
@@ -300,6 +319,7 @@ function style.historyRange(total,page)
 end
 
 function style.historyPage(total,page,accent)
+    if not windowHovered() then return style.historyRange(total,page); end
     local last,first,oldest;
     page,last,first,oldest=style.historyRange(total,page);
     local layout=ui.GetStyle();
@@ -387,9 +407,9 @@ function style.hobbyResults(c,hobby,accent,save,...)
     ui.TableNextColumn();
 end
 
-function style.itemLimit(config)
+function style.itemLimit(config,history)
     if config.scrollItems then return math.max(1,config.visibleItems or 10); end
-    return math.huge;
+    return history and 25 or math.huge;
 end
 
 function style.autoScrollSetting(config,accent,save)
@@ -409,7 +429,7 @@ function style.itemSettings(config,accent,save)
     style.scrollSettings(config,accent,save);
 end
 
-function style.scrollSettings(config,accent,save)
+function style.scrollLimitSetting(config,accent,save)
     local enabled={config.scrollItems==true};
     if style.switch('Scroll after',enabled,accent) then
         config.scrollItems=enabled[1];
@@ -424,6 +444,10 @@ function style.scrollSettings(config,accent,save)
     else
         ui.TextUnformatted('Off (expand to fit)');
     end
+end
+
+function style.scrollSettings(config,accent,save)
+    style.scrollLimitSetting(config,accent,save);
     if ui.GetContentRegionAvail()>28*ui.GetFontSize() then ui.SameLine(); end
     style.autoScrollSetting(config,accent,save);
 end

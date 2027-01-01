@@ -31,6 +31,7 @@ local function snapshot()
     if retention.keep(stats) then
         local remaining=chest.deadline-ashita.time.clock().ms;
         stats.retained={
+            events=tools.sessionHistory,
             obtained=tools.obtainHistory,stolen=tools.stolenHistory,stolenList=tools.stolenList,
             watch=tools.watchHistory,slots=slots,gil=tools.gil,stealCount=session.stealCount,
             mugCount=session.mugCount,approximate=chest.approximate,
@@ -90,6 +91,7 @@ function state.load()
     local s=retention.keep(stats) and not retention.expired(stats) and stats.retained;
     local h=retention.keep(history) and not retention.expired(history) and history.retained;
     if s then
+        tools.sessionHistory=s.events or {};
         tools.obtainHistory,tools.watchHistory=s.obtained,s.watch;
         tools.stolenHistory,tools.stolenList=s.stolen,s.stolenList;
         tools.gil=s.gil;

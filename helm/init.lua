@@ -17,7 +17,8 @@ end
 local function finish(attempt)
     model.record(attempt);
     if attempt.outcome=='success' then
-        tools.addObtainHistory(model.name(attempt.item),'helm',nil,attempt.item);
+        tools.addObtainHistory(model.name(attempt.item),'helm',nil,attempt.item,1,
+            tracker.activities[attempt.key].title);
     end
 end
 local observer=tracker.new({start=show,finish=finish});

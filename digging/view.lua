@@ -58,23 +58,11 @@ function view.toggleWindow()
 end
 
 function view.valueColor(value)
-	local valColor={};
-	if value < 300 then
-		return const.colors.gray;
-	end
-	if value >= 300 and value < 2500 then
-		return const.colors.green;
-	end
-	if value >= 2500 and value < 5000 then
-		return const.colors.blue;
-	end
-	if value >= 5000 and value < 10000 then
-		return const.colors.purple;
-	end
-	if value >= 10000 then
-		return const.colors.gold;
-	end
-	return valColor;
+    if not value or value <= 0 then return const.colors.white; end
+    local limits = global.session.valueLimits;
+    for _,key in ipairs(global.valueColors) do
+        if key=='gold' or value<=limits[key] then return const.colors[key]; end
+    end
 end
 
 local function formatNumber(n)
@@ -317,7 +305,7 @@ view.window = function()
             3 * (conditionWidth + gap),
             2 * (labelWidth + math.max(valueWidth,gilWidth)) + 4 * gap
         );
-        local limit=windowStyle.itemLimit(d);
+        local limit=windowStyle.itemLimit(d,showHistory);
         if #rows > 0 or rows.itemLabel then
             contentWidth = math.max(contentWidth,results.measure(rows,iconSize));
         end

@@ -184,24 +184,27 @@ local function historyRows(list,size,key,accent,s)
     s.followHistory=nil;
     local last,first;
     historyPage[key],last,first=style.historyPage(#list,follow and 1 or historyPage[key],accent);
-    local limit=style.itemLimit(model.config);
+    local limit=style.itemLimit(model.config,true);
     local scroll=last-first+1>limit;
     if scroll then ui.BeginChild('helm_history_'..key..'_'..historyPage[key],{0,ui.GetTextLineHeightWithSpacing()*limit},0); end
     for i=last,first,-1 do
         local row=list[i];
+        local tool=row.broken and tracker.activities[key];
         local item=row.fatigue and 'Reached zone fatigue'
+            or tool and (tool.name..' broke')
             or row.level and ('Skill up to %.1f'):format(row.level) or model.name(row.item);
         local name=row.item and item;
         if row.lost then item=item..' (Bag full)'; end
         local zone=zoneName(row.zone);
         local gap=ui.GetStyle().ItemSpacing.x;
-        local iconWidth=row.item and model.config.showIcons~=false and size+gap or 0;
+        local iconId=row.item or (tool and tool.tool);
+        local iconWidth=iconId and model.config.showIcons~=false and size+gap or 0;
         local fits=ui.CalcTextSize(item)+ui.CalcTextSize(zone)+iconWidth+gap<=ui.GetContentRegionAvail();
         ui.BeginGroup();
-        if iconWidth>0 then icon(row.item,size); end
+        if iconWidth>0 then icon(iconId,size); end
         if not fits then ui.PushTextWrapPos(0); end
         if row.level then ui.TextColored(colors.green,item);
-        elseif row.lost or row.fatigue then ui.TextColored(colors.coral,item);
+        elseif row.lost or row.fatigue or row.broken then ui.TextColored(colors.coral,item);
         else ui.TextUnformatted(item); end
         if follow and scroll and i==#list and not ui.IsItemVisible() then ui.SetScrollHereY(0); end
         if fits then
@@ -402,14 +405,18 @@ local function generalSettings(c,accent,windowButton)
     if c.horizon then
         ui.Separator();
         style.heading(accent,'Activity levels');
-        for _,k in ipairs(tracker.order) do
-            ui.TextColored(style.activities[k],tracker.activities[k].title);
-            local level={c.levels[k]};
-            ui.SetNextItemWidth(8*ui.GetFontSize());
-            if ui.InputFloat('##level_'..k,level,0,0,'%.1f') then
-                c.levels[k]=math.max(0,math.floor(level[1]*10+0.5)/10);
+        if ui.BeginTable('##helm_levels',2,ImGuiTableFlags_SizingStretchSame) then
+            for _,k in ipairs(tracker.order) do
+                ui.TableNextColumn();
+                ui.TextColored(style.activities[k],tracker.activities[k].title);
+                local level={c.levels[k]};
+                ui.SetNextItemWidth(-1);
+                if ui.InputFloat('##level_'..k,level,0,0,'%.1f') then
+                    c.levels[k]=math.max(0,math.floor(level[1]*10+0.5)/10);
+                end
+                if ui.IsItemDeactivatedAfterEdit() then model.save(); end
             end
-            if ui.IsItemDeactivatedAfterEdit() then model.save(); end
+            ui.EndTable();
         end
     end
     ui.EndTable();

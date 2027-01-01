@@ -37,7 +37,8 @@ function poolHistory.window()
     ui.PopFont();
     style.pushFont(font,size);
     local controls=arrowWidth+gearWidth+2*layout.ItemSpacing.x+ui.CalcTextSize('X')+2*layout.FramePadding.x;
-    local limit=math.max(1,math.floor(ui.GetMainViewport().WorkSize.y*0.7/ui.GetTextLineHeightWithSpacing()));
+    local screenLimit=math.max(1,math.floor(ui.GetMainViewport().WorkSize.y*0.7/ui.GetTextLineHeightWithSpacing()));
+    local limit=math.min(screenLimit,style.itemLimit(c.poolHistoryState));
     local scrollbar=#rows>limit and layout.ScrollbarSize or 0;
     local width=math.max(titleWidth+layout.ItemSpacing.x+controls,results.measure(rows,size)+scrollbar,
         ui.CalcTextSize(footer)+2*layout.FramePadding.x);

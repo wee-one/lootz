@@ -2,7 +2,22 @@ require('common');
 
 local global = {};
 
+global.valueColors = {'gray','green','blue','purple','gold'};
+local defaults = {gray=299,green=2499,blue=4999,purple=9999};
+
+function global.valueLimits(saved)
+    local limits, minimum = T{}, 1;
+    for i,key in ipairs(global.valueColors) do
+        if key=='gold' then break; end
+        local value = math.floor(tonumber(saved and saved[key]) or defaults[key]);
+        limits[key] = math.max(minimum,math.min(value,2147483647-(4-i)));
+        minimum = limits[key]+1;
+    end
+    return limits;
+end
+
 global.defaultConfig = T{
+    valueLimits = global.valueLimits(),
     scale = 1,
     scrollItems = true,
     visibleItems = 10,
@@ -11,6 +26,8 @@ global.defaultConfig = T{
     font = 'Ashita',
     transparency = 15,
     pinFishing = false,
+    crafting = T{showIcons=true,scrollItems=true,visibleItems=10,showResults=true,autoShow=true,levels=T{},history=T{}},
+    includeCrafting = true,
     fishing = T{showIcons=true,scrollItems=true,visibleItems=10,showResults=true},
     sessionState = T{},
     poolHistoryState = T{},
@@ -57,6 +74,7 @@ global.defaultConfig = T{
 
 global.manageSettings = require('settings');
 function global.loadProfile(config)
+    config.valueLimits=global.valueLimits(config.valueLimits);
     if config.ownership=='Off' then config.ownership='Never'; end
     if config.ownership=='Inline' or not config.ownership then config.ownership='Always'; end
     local function clamp(value)

@@ -40,7 +40,7 @@ function prices.refresh()
     nextRead = os.time() + 3;
     read(path, function(line)
         local key, value = line:match('^([^\t]+)\t([^\t]+)$');
-        if value == 'digging' or value == 'helm' or value == 'fishing' then
+        if value == 'digging' or value == 'helm' or value == 'fishing' or value == 'crafting' then
             mark(key, value);
         elseif value == '-' or tonumber(value) then
             -- Keep reset markers so a reload never resurrects an old override.

@@ -385,7 +385,6 @@ function model.record(a)
     local c,s=model.config,model.session[a.key];
     c.lastAction=a.actionTime or os.time();
     local changed=a.broken or retention.keep(c);
-    if a.broken then s.broken=s.broken+1; end
     if a.outcome=='lost' or a.outcome=='success' then
         local lost=a.outcome=='lost';
         s.lastItem,s.lastLost,s.scrollTo=a.item,lost,a.item;
@@ -419,6 +418,10 @@ function model.record(a)
                 end
             end
         end
+    end
+    if a.broken then
+        s.broken=s.broken+1;
+        addHistory(a.key,T{broken=true,zone=a.zone});
     end
     if a.level then
         addHistory(a.key,T{level=a.level,zone=a.zone});

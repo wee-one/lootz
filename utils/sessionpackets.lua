@@ -2,6 +2,8 @@
 local session = {};
 local slots, batch, gains = {}, {}, {};
 local batchStart, settledAt;
+local lastDefeat;
+local defeatWindowMs=100;
 
 local function playerId()
     return AshitaCore:GetMemoryManager():GetParty():GetMemberServerId(0);
@@ -34,7 +36,26 @@ local function action(e, player)
     end
 end
 
+function session.clearDefeat()
+    lastDefeat=nil;
+end
+
+local function rememberDefeat(data,player)
+    local now=ashita.time.clock().ms;
+    local ambiguous=lastDefeat and now-lastDefeat.time<=defeatWindowMs;
+    -- An unresolved or competing defeat must also invalidate the previous match.
+    lastDefeat={time=now};
+    if ambiguous or uint(data,4,4)~=player then return; end
+    local target,index=uint(data,8,4),uint(data,22,2);
+    if target==0 or target==player or index==0 or index>=0x900 then return; end
+    local entities=AshitaCore:GetMemoryManager():GetEntity();
+    if not entities or entities:GetServerId(index)~=target then return; end
+    local name=(entities:GetName(index) or ''):gsub('%z.*',''):match('^%s*(.-)%s*$');
+    if name~='' then lastDefeat.name=name; end
+end
+
 function session.reset()
+    session.clearDefeat();
     slots, batch, gains = {}, {}, {};
     batchStart, settledAt = nil, nil;
 end
@@ -70,10 +91,23 @@ function session.receive(e, changes)
     if id == 0x028 then return action(e, player); end
     if id == 0x029 and #data >= 26 then
         local message = uint(data, 24, 2) % 32768;
+        if message==6 then
+            rememberDefeat(data,player);
+            return;
+        end
         if (message == 565 and uint(data, 8, 4) == player)
             or (message == 582 and uint(data, 4, 4) == player) then
             local amount = uint(data, 12, 4);
-            if amount > 0 then return 'gil', amount; end
+            local defeat=lastDefeat;
+            session.clearDefeat();
+            if amount > 0 then
+                -- Only the self-addressed 565 payout matches the captured kill rewards.
+                if defeat and message==565 and uint(data,4,4)==player
+                    and ashita.time.clock().ms-defeat.time<=defeatWindowMs then
+                    return 'gil',amount,defeat.name;
+                end
+                return 'gil',amount;
+            end
         end
     elseif id == 0x0D3 and #data >= 22 then
         local slot, status = data:byte(21, 22);

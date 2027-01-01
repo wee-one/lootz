@@ -13,7 +13,7 @@ local function command(args,description)
 end
 
 function help.draw()
-    ui.TextWrapped('Lootz tracks the treasure pool, loot history and session earnings. Session brings together drops, gil, stolen items and results from Digging, HELM and Fishing.');
+    ui.TextWrapped('Lootz tracks the treasure pool, loot history and session earnings. Session brings together drops, gil, stolen items and results from Digging, HELM, Crafting and Fishing.');
     command('', 'Open or close settings. /lootz settings also works.');
     command('help', 'Open this command reference.');
     command('modules', 'List optional modules and their status.');
@@ -30,14 +30,16 @@ function help.draw()
     command('dyna', 'Show or hide the Dynamis timer until you change zones.');
     command('digwindow', 'Show Digging for five minutes or hide it early.');
     command('digresults', 'Show or hide individual digging results.');
-    ui.TextWrapped('In Digging, Fishing, and HELM, use the clock to open History and the list to return to Results. Single chevrons move one page. Double chevrons jump to the newest or oldest entries. Use the eye to show or hide the panel, the trash can to clear the session, and the button beside Time to pause or resume.');
+    ui.TextWrapped('In Crafting, Digging, Fishing, and HELM, use the clock to open History and the list to return to Results. Single chevrons move one page. Double chevrons jump to the newest or oldest entries. Use the eye to show or hide the panel, the trash can to clear the session, and the button beside Time to pause or resume.');
     ui.TextWrapped('Digging keeps the last 1,000 finds, skill-ups and items lost to a full bag. Misses are excluded. Resetting the session keeps this history.');
+    command('craftwindow', 'Show or close the Crafting window. Right-click an output or material to edit its price.');
+    command('craftsettings', 'Open Crafting settings.');
     command('fishwindow', 'Show or close the Fishing session window.');
     command('fishsettings', 'Open Fishing settings.');
     command('digsettings', 'Open Digging settings.');
     command('helm', 'Show or hide HELM.');
     command('helm settings', 'Open HELM settings.');
-    ui.TextWrapped('Set retention separately in Session, Treasure pool (Pool History), HELM and Fishing. Reset on close clears on logout or addon unload, including reload. Timed sessions expire after the selected hours without activity, including time offline. Closing a window preserves the session. Digging keeps elapsed time until the daily reset or a manual reset.');
+    ui.TextWrapped('Set retention separately in Session, Treasure pool (Pool History), HELM, Crafting and Fishing. Reset on close clears on logout or addon unload, including reload. Timed sessions expire after the selected hours without activity, including time offline. Closing a window preserves the session. Digging keeps elapsed time until the daily reset or a manual reset.');
     ui.TextWrapped('Using a HELM tool starts its activity timer. Set tool costs under HELM > General. GPH uses net gil and the active time for that activity.');
 
     section('Watch and alerts');

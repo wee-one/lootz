@@ -31,6 +31,7 @@ tools.dropHistory = {}; -- dropHistory[item.name] = dropCount
 tools.obtainHistory = {}; -- Item ID, or lowercase name for chat-only catches.
 tools.dropList = {}; -- [index] = 'item.name' (used for sorting drop history by index)
 tools.stolenHistory = {};
+tools.sessionHistory = {};
 tools.stolenList = {};
 tools.lastStolen = '';
 tools.stealAlert = false;
@@ -176,6 +177,7 @@ tools.getLen = function(table)
 end
 
 local obtainSequence = 0;
+local batchDrops = {};
 
 function tools.resetPoolHistory()
     tools.dropHistory,tools.dropList={}, {};
@@ -183,6 +185,7 @@ function tools.resetPoolHistory()
 end
 
 function tools.resetSession(characterChanged)
+    tools.sessionHistory = {};
     tools.gil, tools.lastGil, tools.gilBatch = 0, 0, nil;
     tools.prios = {};
     tools.obtainHistory,tools.watchHistory={}, {};
@@ -192,6 +195,7 @@ function tools.resetSession(characterChanged)
     tools.scrollObtained, tools.scrollStolen = nil, nil;
     tools.stealAlert, tools.farmAlert, tools.obtainAlert = false, false, false;
     dropBatchStart, obtainSequence = nil, 0;
+    batchDrops = {};
     if characterChanged then poolSlots, tsTable = {}, {}; end
 end
 -- Anchor the interval to the first award so a stream cannot extend it.
@@ -199,13 +203,48 @@ local function nextBatch(source)
     local now = ashita.time.clock().ms;
     if source ~= 'drops' or not dropBatchStart or now - dropBatchStart > obtainWindowMs then
         obtainSequence = obtainSequence + 1;
+        batchDrops = {};
         dropBatchStart = source == 'drops' and now or nil;
     end
     return obtainSequence;
 end
 
-function tools.addGil(amount)
+local function recordSession(source,name,id,count,previous,activity)
+    local list=tools.sessionHistory;
+    local party=AshitaCore:GetMemoryManager():GetParty();
+    local zone=party and party:GetMemberZone(0);
+    local key=id or name:lower();
+    if source=='drops' then
+        local prior=batchDrops[key];
+        if prior and prior.zone==zone then
+            for i=#list,1,-1 do
+                if list[i]==prior then
+                    count=count+prior.count;
+                    table.remove(list,i);
+                    break;
+                end
+            end
+        end
+    end
+    -- Digging can identify the actual item after the initial award.
+    if previous then
+        for i=#list,1,-1 do
+            local row=list[i];
+            if row.source==source and row.id==previous then
+                row.name,row.id=name,id;
+                return;
+            end
+        end
+    end
+    if #list>=1000 then table.remove(list,1); end
+    local row={source=source,name=name,id=id,count=count,zone=zone,activity=activity};
+    list[#list+1]=row;
+    if source=='drops' then batchDrops[key]=row; end
+end
+
+function tools.addGil(amount,source,monster)
     if tools.activity then tools.activity(); end
+    recordSession(source or 'gil','Gil',65535,amount,nil,monster);
     local batch = nextBatch('drops');
     tools.lastGil = (tools.gilBatch == batch and tools.lastGil or 0) + amount;
     tools.gilBatch = batch;
@@ -230,8 +269,10 @@ local function adjust(key, item, source, delta)
     end
     if not next(entry.counts) then tools.obtainHistory[key] = nil; end
 end
-function tools.addObtainHistory(item, source, previous, id)
+function tools.addObtainHistory(item, source, previous, id, quantity, activity)
     if tools.activity then tools.activity(); end
+    source=source or 'drops';
+    quantity=quantity or 1;
     local key = id or item:lower();
     if source == 'stolen' then
         tools.lastStolen = key;
@@ -243,15 +284,16 @@ function tools.addObtainHistory(item, source, previous, id)
         local entry = tools.stolenHistory[key];
         entry.count = entry.count + 1;
     else
-        source = source or 'drops';
         if previous then adjust(previous, nil, source, -1); end
-        adjust(key, item, source, 1);
+        adjust(key, item, source, quantity);
         local c=global.session;
         if source=='drops' or (source=='helm' and c.includeHelm) or (source=='digging' and c.includeDigging)
-            or (source=='fishing' and c.includeFishing) then
+            or (source=='fishing' and c.includeFishing) or (source=='crafting' and c.includeCrafting) then
             tools.scrollObtained=key;
         end
     end
+    -- adjust establishes the same batch used by the results gain indicator.
+    recordSession(source,item,id,quantity,previous,activity);
     if tools.checkFarm(item) then
         tools.obtainAlert = true;
         tools.playSound('obtain');
@@ -261,9 +303,10 @@ end
 local function visibleTotal(values, combine)
     local c = global.session;
     return combine(values.drops or 0, c.includeDigging and values.digging or 0,
-        c.includeHelm and values.helm or 0, c.includeFishing and values.fishing or 0);
+        c.includeHelm and values.helm or 0, c.includeFishing and values.fishing or 0,
+        c.includeCrafting and values.crafting or 0);
 end
-local function sum(a,b,c,d) return a+b+c+d; end
+local function sum(a,b,c,d,e) return a+b+c+d+e; end
 function tools.sessionCount(entry)
     if not entry then return 0; end
     return visibleTotal(entry.counts,sum);

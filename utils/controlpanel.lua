@@ -69,6 +69,38 @@ local function alertVolume(label, sound, width)
     if ui.Button('Test##'..sound) then tools.previewAlert(sound); end
 end
 
+local function valueRanges()
+    local limits,unit = global.session.valueLimits,ui.GetFontSize();
+    style.heading(style.emberText,'Result colors by unit price (gil)');
+    ui.TextColored(const.colors.white,'White');
+    ui.SameLine(6*unit);
+    ui.Text('No price');
+    local low=1;
+    for i,key in ipairs(global.valueColors) do
+        ui.TextColored(const.colors[key],key:sub(1,1):upper()..key:sub(2));
+        ui.SameLine(6*unit);
+        if key=='gold' then
+            ui.Text(tostring(low)..' and up');
+            break;
+        end
+        ui.Text(tostring(low)..' to');
+        ui.SameLine(15*unit);
+        ui.SetNextItemWidth(8*unit);
+        local input={limits[key]};
+        if ui.InputInt('##value_limit_'..key,input,0,0) then
+            local nextLimit=limits[global.valueColors[i+1]];
+            local high=nextLimit and nextLimit-1 or 2147483647;
+            limits[key]=math.max(low,math.min(high,input[1]));
+        end
+        if ui.IsItemDeactivatedAfterEdit() then global.save(); end
+        low=limits[key]+1;
+    end
+    if ui.SmallButton('Reset value ranges') then
+        global.session.valueLimits=global.valueLimits();
+        global.save();
+    end
+end
+
 local function appearance(width)
     local c = global.session;
     local selected = faces[c.font] and c.font or 'Ashita';
@@ -117,6 +149,8 @@ local function appearance(width)
     alertVolume('Obtain','obtain',width);
     alertVolume('Steal','steal',width);
     ui.TextWrapped('Watch alerts sound when a match enters the pool. Obtain alerts sound when you receive it. Steal alerts sound when ready.');
+    ui.Separator();
+    valueRanges();
 end
 
 local pages = {
@@ -125,6 +159,7 @@ local pages = {
     {id='pool', label='Treasure pool', icon=ICON_FA_GEM},
     {id='digging', label='Digging', icon=ICON_FA_FEATHER, accent=const.colors.chocobo},
     {id='helm', label='HELM', icon=ICON_FA_LEAF},
+    {id='crafting', label='Crafting', icon=ICON_FA_HAMMER, accent=const.colors.gold},
     {id='fishing', label='Fishing', icon=ICON_FA_FISH, accent=const.colors.ocean},
     {id='dynamis', label='Dynamis', icon=ICON_FA_HOURGLASS},
     {id='support', label='Support', icon=ICON_FA_HEADSET},
@@ -230,9 +265,9 @@ local function content(page,run,helm,dynamis,accent)
         if key=='digwindow' and c.digging and c.digging.neverShow then return; end
         if ui.Button(action..activity..' window') then run({'/lootz',key}); end
     end
-    if page.id=='helm' or page.id=='digging' or page.id=='fishing' then
-        local feature=page.id=='helm' and helm or page.id=='fishing' and fishing or digging;
-        local command=page.id=='helm' and 'helm' or page.id=='fishing' and 'fishwindow' or 'digwindow';
+    if page.id=='helm' or page.id=='digging' or page.id=='fishing' or page.id=='crafting' then
+        local feature=page.id=='helm' and helm or page.id=='fishing' and fishing or page.id=='crafting' and crafting or digging;
+        local command=page.id=='helm' and 'helm' or page.id=='fishing' and 'fishwindow' or page.id=='crafting' and 'craftwindow' or 'digwindow';
         local left=ui.GetCursorScreenPos();
         local right=left+ui.GetContentRegionAvail();
         style.heading(accent,page.label);
@@ -264,10 +299,10 @@ local function content(page,run,helm,dynamis,accent)
         setting('Chest timer','showChestTimer');
         setting('Watch list','showFarmList');
         ui.Separator();
-        style.heading(style.emberText,'Include results from');
-        setting('Digging','includeDigging');
-        setting('HELM','includeHelm');
-        setting('Fishing','includeFishing');
+        style.heading(style.emberText,'Activity results');
+        for _,activity in ipairs({'Digging','HELM','Fishing','Crafting'}) do
+            style.includeResults(activity,accent,true);
+        end
         ui.TableNextColumn();
         style.heading(style.emberText,'Session retention');
         require('utils/retention').draw(c.sessionState,function() require('utils/sessionstate').update(true); end);
@@ -283,6 +318,9 @@ local function content(page,run,helm,dynamis,accent)
         setting('Show item icons in history','showHistoryIcons');
         toggle('Hide common items in history','hideCommon','common');
         toggle('Show priority column','showPri','pri');
+        ui.Separator();
+        style.heading(style.emberText,'Pool History');
+        style.scrollLimitSetting(c.poolHistoryState,accent,global.save);
         ui.TableNextColumn();
         style.heading(style.emberText,'Pool History retention');
         require('utils/retention').draw(c.poolHistoryState,function() require('utils/sessionstate').update(true); end);

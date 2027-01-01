@@ -147,6 +147,7 @@ function tracker.new(hooks)
         if fatigue or skill or lower:find('break') or lower:find('harvest') or lower:find('dig up')
             or lower:find('cut off') or lower:find('inventory') or lower:find('nothing')
             or lower:find('unable') or lower:find('cannot') or lower:find('point')
+            or lower:find('rotting',1,true) or lower:find('falls apart',1,true)
             or mode==151 or mode==121 or mode==122 then
             observe(a,fatigue and 'FATIGUE' or skill and 'SKILL' or 'TEXT',e);
         end
