@@ -1,5 +1,5 @@
 local colors = const.colors;
-local inventory = require('inventory');
+local inventory = require('core/inventory');
 local model = require('digging/model');
 local tracker = {};
 local GYSAHL_GREENS = model.greensId;

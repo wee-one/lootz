@@ -1,5 +1,5 @@
 -- Read all bags separately from the inventory deltas used by gathering.
-local inventory=require('inventory');
+local inventory=require('core/inventory');
 local slips=require('utils/slipitems');
 local bags={'Inventory','Mog Safe','Storage','Temporary','Mog Locker','Mog Satchel',
     'Mog Sack','Mog Case','Wardrobe','Mog Safe 2','Wardrobe 2','Wardrobe 3',

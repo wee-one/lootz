@@ -1,5 +1,5 @@
 local dynamis = {};
-local inventory = require('inventory');
+local inventory = require('core/inventory');
 local itemdata = require('ffxi.itemdata');
 local imgui = const.imgui;
 local hourglass = 4237;

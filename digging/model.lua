@@ -1,5 +1,5 @@
 local colors = const.colors;
-local inventory = require('inventory');
+local inventory = require('core/inventory');
 local data = require('digging/data');
 local model = {
     greensId = 4545,

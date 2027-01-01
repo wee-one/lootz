@@ -1,5 +1,5 @@
 -- Independent observers for the HUD and the optional attempt recorder.
-local inventory = require('inventory');
+local inventory = require('core/inventory');
 local tracker = {};
 tracker.order = {'harvesting','excavation','logging','mining'};
 tracker.activities = {

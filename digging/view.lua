@@ -4,7 +4,7 @@ local colors = const.colors;
 local imgui  = const.imgui;
 
 local conditions = require('utils/digconditions');
-local inventory = require('inventory');
+local inventory = require('core/inventory');
 local model = require('digging/model');
 local data = require('digging/data');
 local panel = require('utils/controlpanel');

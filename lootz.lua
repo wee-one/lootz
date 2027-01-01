@@ -1,16 +1,16 @@
 addon.name    = 'lootz';
 addon.author  = 'Weeone';
-addon.version = 'Build 2027.01.01.1';
+addon.version = 'Build 2027.01.01.2';
 
 require('common');
-const       = require('const');
-global      = require('global');
+const       = require('core/const');
+global      = require('core/global');
 packets     = require('utils/packets');
-local inventory = require('inventory');
+local inventory = require('core/inventory');
 local dynamis = require('dynamis');
 
 -- Helpers & Modules
-tools       = require('tools');
+tools       = require('core/tools');
 pool        = require('pool');
 fishing     = require('fishing/init');
 crafting    = require('crafting/init');

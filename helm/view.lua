@@ -4,7 +4,7 @@ local ui=const.imgui;
 local icon=require('utils/itemicons');
 local tracker=require('helm/tracker');
 local model=require('helm/model');
-local inventory=require('inventory');
+local inventory=require('core/inventory');
 local colors=const.colors;
 local view={};
 local history;
