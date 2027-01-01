@@ -98,9 +98,10 @@ local function add(list,item)
     prices.observe(item.name,'crafting');
 end
 
-function model.recordSkill(row,label)
+function model.recordSkill(row,gain)
     row.gains=row.gains or T{};
-    row.gains[#row.gains+1]=label;
+    gain.index=gain.index or #row.gains+1;
+    row.gains[gain.index]=gain.label;
     if row==model.active then return; end
     model.follow=true;
 end

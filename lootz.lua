@@ -1,6 +1,6 @@
 addon.name    = 'lootz';
 addon.author  = 'Weeone';
-addon.version = 'Build 2027.01.01.2';
+addon.version = 'Build 2027.01.01.3';
 
 require('common');
 const       = require('core/const');

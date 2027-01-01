@@ -1,5 +1,5 @@
 local ui,colors=const.imgui,const.colors;
-local accent=colors.gold;
+local accent=colors.roseQuartz;
 local model=require('crafting/model');
 local style=require('utils/windowstyle');
 local results=require('utils/results');

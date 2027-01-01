@@ -110,8 +110,30 @@ function model.record(name,count,outcome,hq,id,cast)
     s.followHistory = true;
 end
 
-function model.recordSkill(label)
-    data.record(nil,0,label);
+local skillGain=require('utils/skillgain');
+function model.recordSkill(cast,basic)
+    local c=data.config();
+    local level=tonumber(c.level);
+    if not level and basic.message==38 then
+        local ok,value=pcall(function()
+            local player=AshitaCore:GetMemoryManager():GetPlayer();
+            local skill=player.GetCraftSkill and player:GetCraftSkill(0) or player:GetCraftSkills().Fishing;
+            return skill:GetSkill();
+        end);
+        if ok then level=value; end
+    end
+    local current,gain,paired=skillGain(level,basic,cast.skillGain);
+    cast.skillGain=nil;
+    if not paired then cast.skillGain=gain; end
+    if not current then return; end
+    c.level=current;
+    if gain.row then
+        gain.row.outcome=gain.label;
+        global.save();
+    else
+        data.record(nil,0,gain.label);
+        gain.row=c.history[#c.history];
+    end
     model.session.followHistory=true;
 end
 

@@ -1,4 +1,4 @@
-local ui,accent=const.imgui,const.colors.gold;
+local ui,accent=const.imgui,const.colors.roseQuartz;
 local style=require('utils/windowstyle');
 local model=require('crafting/model');
 local tracker=require('crafting/tracker');

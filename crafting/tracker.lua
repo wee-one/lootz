@@ -1,5 +1,7 @@
 local model=require('crafting/model');
 local tracker={};
+local skillGain=require('utils/skillgain');
+local skillMessages={};
 local pending,levels,recent;
 local names={[48]='Fishing',[49]='Woodworking',[50]='Smithing',[51]='Goldsmithing',[52]='Clothcraft',
     [53]='Leathercraft',[54]='Bonecraft',[55]='Alchemy',[56]='Cooking',[57]='Synergy',[58]='Riding'};
@@ -7,6 +9,7 @@ local predictions={[0]='Normal Quality',[1]='Break',[2]='High Quality',
     [3]='High Quality',[4]='High Quality'};
 
 function tracker.reset()
+    skillMessages={};
     pending,levels,model.active,recent=nil,nil,nil,nil;
 end
 
@@ -63,6 +66,7 @@ local function animation(data)
     local recipe=pending and now-pending.time<5 and pending or nil;
     pending=nil;
     recent=nil;
+    skillMessages={};
     model.begin({start=now,recipe=recipe,param=a.param,prediction=predictions[a.param]});
 end
 
@@ -74,13 +78,9 @@ local function skillMessage(data)
     local player=AshitaCore:GetMemoryManager():GetParty():GetMemberServerId(0);
     if not player or player==0 or basic.target~=player then return; end
     local saved=global.session.crafting.levels;
-    local level=tracker.skillLevel(id);
-    if basic.message==38 then
-        if level then level=(math.floor(level*10+0.5)+basic.value)/10; end
-    elseif not level or math.floor(level)~=basic.value then
-        -- Keep any tenths carried across the level by the preceding gain.
-        level=basic.value;
-    end
+    local level,gain,paired=skillGain(tracker.skillLevel(id),basic,skillMessages[id]);
+    skillMessages[id]=nil;
+    if not paired then skillMessages[id]=gain; end
     if level then saved[names[id]]=level; end
     local row=model.active;
     if not row and recent and model.now()-recent.time<=10 then
@@ -91,11 +91,7 @@ local function skillMessage(data)
             if label:match('^[^ ]+')==names[id] then row.skills[i]=skillLabel(id); end
         end
     end
-    if row then
-        local label=basic.message==38 and ('%s +%.1f'):format(names[id],basic.value/10)
-            or ('%s reached level %d'):format(names[id],basic.value);
-        model.recordSkill(row,label);
-    end
+    if row and gain.label then model.recordSkill(row,gain); end
     global.save();
 end
 
@@ -135,7 +131,7 @@ function tracker.packetIn(e)
     local incoming=packets.inbound;
     local data=e.data_modified or e.data;
     if e.id==incoming.zoneIn.id then tracker.reset(); model.close();
-    elseif data and e.id==incoming.basic.id and #data>=26 then skillMessage(data);
+    elseif data and e.id==incoming.basic.id and not e.injected and #data>=26 then skillMessage(data);
     elseif data and e.id==incoming.charSkills.id and #data>=244 then
         levels=incoming.charSkills.parse(data).craftSkills;
     elseif data and e.id==incoming.synthAnimation.id and #data>=14 then animation(data);

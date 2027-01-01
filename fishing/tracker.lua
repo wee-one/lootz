@@ -66,11 +66,7 @@ local function skillUpdate(e)
     if basic.param~=48 or basic.value<=0 or (basic.message~=38 and basic.message~=53) then return; end
     local player=AshitaCore:GetMemoryManager():GetParty():GetMemberServerId(0);
     if not player or player==0 or basic.target~=player then return; end
-    if basic.message==38 then
-        model.recordSkill(('Fishing skill +%.1f'):format(basic.value/10));
-    else
-        model.recordSkill(('Fishing skill reached level %d'):format(basic.value));
-    end
+    model.recordSkill(tracker.cast,basic);
 end
 
 function tracker.packetIn(e, changes)
