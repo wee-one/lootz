@@ -14,7 +14,7 @@ local function activity(pool)
     local c=global.session;
     local policy=pool and c.poolHistoryState or c.sessionState;
     policy.lastAction=os.time();
-    if retention.keep(policy) then dirty=true; end
+    if not pool or retention.keep(policy) then dirty=true; end
 end
 
 function state.watchChanged()
@@ -28,10 +28,10 @@ local function snapshot()
     local slots;
     if retention.keep(stats) or retention.keep(history) then slots=tools.slotSnapshot(); end
     stats.retained=nil;
+    stats.events=tools.sessionHistory;
     if retention.keep(stats) then
         local remaining=chest.deadline-ashita.time.clock().ms;
         stats.retained={
-            events=tools.sessionHistory,
             obtained=tools.obtainHistory,stolen=tools.stolenHistory,stolenList=tools.stolenList,
             watch=tools.watchHistory,slots=slots,gil=tools.gil,stealCount=session.stealCount,
             mugCount=session.mugCount,approximate=chest.approximate,
@@ -88,10 +88,12 @@ function state.load()
     local stats,history=c.sessionState,c.poolHistoryState;
     session.reset(true);
     tools.resetPoolHistory();
+    -- Recover legacy events even when the session totals have expired.
+    tools.sessionHistory=stats.events or (stats.retained and stats.retained.events) or {};
+    while #tools.sessionHistory>1000 do table.remove(tools.sessionHistory,1); end
     local s=retention.keep(stats) and not retention.expired(stats) and stats.retained;
     local h=retention.keep(history) and not retention.expired(history) and history.retained;
     if s then
-        tools.sessionHistory=s.events or {};
         tools.obtainHistory,tools.watchHistory=s.obtained,s.watch;
         tools.stolenHistory,tools.stolenList=s.stolen,s.stolenList;
         tools.gil=s.gil;

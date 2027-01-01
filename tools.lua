@@ -185,7 +185,6 @@ function tools.resetPoolHistory()
 end
 
 function tools.resetSession(characterChanged)
-    tools.sessionHistory = {};
     tools.gil, tools.lastGil, tools.gilBatch = 0, 0, nil;
     tools.prios = {};
     tools.obtainHistory,tools.watchHistory={}, {};
