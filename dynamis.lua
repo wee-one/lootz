@@ -55,13 +55,13 @@ local function setExpiry(t)
     expiry = t;
 end
 
-local function clockColor(remaining)
+local function clockColor(remaining,accent)
     if flashStart then
         local phase = math.floor((os.clock() - flashStart) / 0.25);
         if phase < 6 then return phase % 2 == 0 and green or dimGreen; end
         flashStart = nil;
     end
-    return remaining and remaining <= 300 and const.colors.coral or const.colors.white;
+    return remaining and remaining <= 300 and const.colors.coral or accent;
 end
 
 local function refresh(now)
@@ -121,9 +121,10 @@ function dynamis.window()
     imgui.PushStyleVar(ImGuiStyleVar_WindowRounding, 8);
     imgui.SetNextWindowBgAlpha(1 - (c.dynamisTransparency or 100) / 100);
     if imgui.Begin('dynamisWindow', true, flags) then
-        style.heading(style.emberText, 'Dynamis');
+        local color=clockColor(remaining,style.accent('dynamis'));
+        style.heading(color, 'Dynamis');
         imgui.SameLine();
-        imgui.TextColored(clockColor(remaining), text);
+        imgui.TextColored(color, text);
     end
     imgui.End();
     imgui.PopStyleVar(2);

@@ -1,5 +1,5 @@
 local ui,colors = const.imgui,const.colors;
-local accent = colors.ocean;
+local accent;
 local style = require('utils/windowstyle');
 local results = require('utils/results');
 local prices = require('utils/itemprices');
@@ -25,6 +25,7 @@ end
 
 -- Keep the original window ID so the cast display retains its position.
 local function castWindow()
+    local accent=style.accent('cast');
     local cast = tracker.cast;
     if not global.session.pinFishing and not cast.visible then return; end
     ui.SetNextWindowBgAlpha(1-global.session.transparency/100);
@@ -140,6 +141,7 @@ local function header(size,showIcons)
 end
 
 function view.draw()
+    accent=style.accent('fishing');
     castWindow();
     if not model.visible then return; end
     local c,s=data.config(),model.session;

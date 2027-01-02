@@ -191,6 +191,7 @@ local function historyRows(list,size,key,accent,s)
         local row=list[i];
         local tool=row.broken and tracker.activities[key];
         local item=row.fatigue and 'Reached zone fatigue'
+            or row.tooLow and 'Too low'
             or tool and (tool.name..' broke')
             or row.level and ('Skill up to %.1f'):format(row.level) or model.name(row.item);
         local name=row.item and item;
@@ -204,7 +205,7 @@ local function historyRows(list,size,key,accent,s)
         if iconWidth>0 then icon(iconId,size); end
         if not fits then ui.PushTextWrapPos(0); end
         if row.level then ui.TextColored(colors.green,item);
-        elseif row.lost or row.fatigue or row.broken then ui.TextColored(colors.coral,item);
+        elseif row.lost or row.fatigue or row.broken or row.tooLow then ui.TextColored(colors.coral,item);
         else ui.TextUnformatted(item); end
         if follow and scroll and i==#list and not ui.IsItemVisible() then ui.SetScrollHereY(0); end
         if fits then
@@ -251,7 +252,7 @@ function view.draw()
     local scale,transparency=appearance(c);
     local font,size=ui.GetFont(),(global.baseFontSize or ui.GetFontSize())*scale;
     local showHistory=history;
-    local accent=style.activities[key];
+    local accent=style.accent(key);
     local rows={showIcons=c.showIcons};
     local lost={showIcons=c.showIcons};
     local close=false;
@@ -295,7 +296,7 @@ function view.draw()
         if clicked or arrow then ui.OpenPopup('helm_activity'); end
         if ui.BeginPopup('helm_activity') then
             for _,k in ipairs(tracker.order) do
-                local color=style.activities[k];
+                local color=style.accent(k);
                 ui.PushStyleColor(ImGuiCol_Text,color);
                 style.selection(color);
                 if c.showIcons~=false then icon(menuIcons[k],size); end
@@ -408,7 +409,7 @@ local function generalSettings(c,accent,windowButton)
         if ui.BeginTable('##helm_levels',2,ImGuiTableFlags_SizingStretchSame) then
             for _,k in ipairs(tracker.order) do
                 ui.TableNextColumn();
-                ui.TextColored(style.activities[k],tracker.activities[k].title);
+                ui.TextColored(style.accent(k),tracker.activities[k].title);
                 local level={c.levels[k]};
                 ui.SetNextItemWidth(-1);
                 if ui.InputFloat('##level_'..k,level,0,0,'%.1f') then
@@ -428,7 +429,7 @@ local function zoneEditor(c)
     if editingZone~=zone then
         editingZone,zoneKey,skillInput,fatigueInput=zone,view.key,nil,nil;
     end
-    style.heading(style.activities[zoneKey],zoneName(zone));
+    style.heading(style.accent(zoneKey),zoneName(zone));
     ui.TextWrapped('Set the activity skill cap and correct current fatigue here. Change your own skill in General.');
     ui.TextUnformatted('Activity');
     ui.SetNextItemWidth(12*ui.GetFontSize());
@@ -465,7 +466,7 @@ end
 
 function view.drawSettings(windowButton)
     local c=model.config;
-    local accent=style.activities[view.key];
+    local accent=style.accent(view.key);
     style.pushTabs(accent);
     if ui.BeginTabBar('##helm_settings_tabs',ImGuiTabBarFlags_DrawSelectedOverline) then
         if ui.BeginTabItem('General') then
@@ -474,6 +475,16 @@ function view.drawSettings(windowButton)
         end
         if ui.BeginTabItem('Prices') then require('utils/priceeditor').draw(accent,'helm'); ui.EndTabItem(); end
         if ui.BeginTabItem('Zone') then zoneEditor(c); ui.EndTabItem(); end
+        if ui.BeginTabItem('Theme') then
+            if ui.BeginTable('##helm_themes',2,ImGuiTableFlags_SizingStretchSame) then
+                for _,key in ipairs(tracker.order) do
+                    ui.TableNextColumn();
+                    style.themePicker(key,tracker.activities[key].title);
+                end
+                ui.EndTable();
+            end
+            ui.EndTabItem();
+        end
         ui.EndTabBar();
     end
     ui.PopStyleColor(7);

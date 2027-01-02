@@ -8,6 +8,7 @@ local colors, imgui = const.colors, const.imgui;
 local session = {gilArrow=colors.white, itemArrow=colors.white, stealArrow=colors.white};
 session.mugCount, session.stealCount = 0, 0;
 local collapsed = {};
+local style = require('utils/windowstyle');
 local results = require('utils/results');
 local itemIcon = require('utils/itemicons');
 local GIL_ID = 65535;
@@ -90,14 +91,16 @@ local function sessionRows(c)
     return watched, obtained, total, stolen;
 end
 
-local function drawItems(label,rows,size)
+local function drawItems(label,rows,size,accent)
     if #rows==0 then return; end
     local pending='scroll'..label;
-    local limit=require('utils/windowstyle').itemLimit(global.session);
+    local limit=style.itemLimit(global.session);
     if #rows>limit and global.session.autoScroll~=false then rows.scrollTo=tools[pending]; end
     tools[pending]=nil;
     imgui.PushID(label);
-    results.draw(rows,'session'..label,size,colors.ember,rows.latest,'##session_items',limit);
+    if #rows>limit then style.scrollbars(accent); end
+    results.draw(rows,'session'..label,size,accent,rows.latest,'##session_items',limit);
+    if #rows>limit then imgui.PopStyleColor(4); end
     imgui.PopID();
 end
 
@@ -150,16 +153,44 @@ end
 local sources={drops='Treasure',fishing='Fishing',crafting='Crafting',helm='HELM',digging='Digging',
     stolen='Steal',gil='Gil',mug='Mug',chest='Chest'};
 
-local function historyRows(c)
-    local rows={};
-    local visible={drops=c.showObtained,stolen=c.showStolen,gil=c.showGil,
+local function visibleSources(c)
+    return {drops=c.showObtained,stolen=c.showStolen,gil=c.showGil,
         mug=c.showGil,chest=c.showGil,fishing=c.showObtained and c.includeFishing,
         crafting=c.showObtained and c.includeCrafting,
         helm=c.showObtained and c.includeHelm,digging=c.showObtained and c.includeDigging};
+end
+
+local function historyRows(c)
+    local rows,visible={},visibleSources(c);
     for _,row in ipairs(tools.sessionHistory) do
         if visible[row.source] then rows[#rows+1]=row; end
     end
     return rows;
+end
+
+local function sessionTheme(c,history)
+    if not c.sessionFollowSource then return 'session'; end
+    local row;
+    if history then
+        row=history[#history];
+    else
+        local visible=visibleSources(c);
+        for i=#tools.sessionHistory,1,-1 do
+            local entry=tools.sessionHistory[i];
+            if visible[entry.source] then row=entry; break; end
+        end
+    end
+    if not row then return 'session'; end
+    local source=row.source;
+    if source=='helm' then
+        local key=row.activity and row.activity:lower();
+        if style.activities[key] then return key; end
+    elseif source=='drops' then
+        return 'pool';
+    elseif source=='crafting' or source=='digging' or source=='fishing' then
+        return source;
+    end
+    return 'session';
 end
 
 local function historyCells(rows,first,last,c,size)
@@ -180,9 +211,9 @@ local function historyCells(rows,first,last,c,size)
     return cells;
 end
 
-local function drawHistory(style,c,rows,size,limit,follow,cells)
+local function drawHistory(style,c,rows,size,limit,follow,cells,accent)
     if #rows==0 then imgui.TextColored(colors.gray,'No session history yet'); return; end
-    local page,last,first=style.historyPage(#rows,historyPage,colors.ember);
+    local page,last,first=style.historyPage(#rows,historyPage,accent);
     if page~=historyPage then
         historyPage=page;
         cells=historyCells(rows,first,last,c,size);
@@ -190,7 +221,7 @@ local function drawHistory(style,c,rows,size,limit,follow,cells)
     local scroll=#cells>limit;
     local spacing=imgui.GetStyle().ItemSpacing.y;
     if scroll then
-        style.scrollbars(colors.ember);
+        style.scrollbars(accent);
         imgui.PushStyleColor(ImGuiCol_ChildBg,{0,0,0,0});
         imgui.BeginChild('##session_history_'..historyPage,{0,imgui.GetTextLineHeightWithSpacing()*limit},0);
     end
@@ -235,7 +266,6 @@ function session.window()
     local watched, obtained, total, stolen = sessionRows(c);
     if not (steal or mug or chest or gil or stolen.failed or #stolen > 0 or #watched > 0 or total > 0) then return; end
 
-    local style = require('utils/windowstyle');
     local scale=c.sessionScale or c.scale;
     style.pushFont(imgui.GetFont(),(global.baseFontSize or imgui.GetFontSize())*scale);
     local layout,size=imgui.GetStyle(),imgui.GetFontSize();
@@ -294,10 +324,12 @@ function session.window()
     imgui.SetNextWindowBgAlpha(1 - (c.sessionTransparency or c.transparency) / 100);
     imgui.SetNextWindowSize({math.ceil(contentWidth+2*layout.WindowPadding.x+4),0}, ImGuiCond_Always);
     if imgui.Begin('obtainedWindow', true, ImGuiWindowFlags_NoDecoration) then
-        style.heading(style.emberText, showHistory and 'Session History' or 'Session');
+        local theme=sessionTheme(c,history);
+        local accent=style.accent(theme);
+        style.heading(style.titleColor(theme), showHistory and 'Session History' or 'Session');
         imgui.PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0);
-        style.buttons(colors.ember, true);
-        imgui.PushStyleColor(ImGuiCol_Text, colors.ember);
+        style.buttons(accent, true);
+        imgui.PushStyleColor(ImGuiCol_Text, accent);
         imgui.SameLine();
         local right = imgui.GetCursorPosX() + imgui.GetContentRegionAvail();
         local closeWidth = imgui.CalcTextSize('X') + 2 * layout.FramePadding.x;
@@ -306,9 +338,9 @@ function session.window()
         width=width+layout.ItemSpacing.x+imgui.CalcTextSize(ICON_FA_CLOCK_ROTATE_LEFT)+4;
         imgui.SetCursorPosX(math.max(imgui.GetCursorPosX(), right - width));
         local hovered = style.headerControls(width);
-        local switch=hovered and style.historyToggle(showHistory,colors.ember);
+        local switch=hovered and style.historyToggle(showHistory,accent);
         if hovered then imgui.SameLine(); end
-        if hovered and style.cog(ICON_FA_GEAR .. '##session_settings',colors.ember) then
+        if hovered and style.cog(ICON_FA_GEAR .. '##session_settings',accent) then
             require('utils/controlpanel').openPage('session');
         end
         imgui.PopFont();
@@ -323,7 +355,7 @@ function session.window()
 
         if showHistory then
             imgui.Separator();
-            drawHistory(style,c,history,size,limit,follow,cells);
+            drawHistory(style,c,history,size,limit,follow,cells,accent);
         else
             local start=imgui.GetCursorPosX();
             local available=imgui.GetContentRegionAvail();
@@ -341,12 +373,12 @@ function session.window()
                 imgui.TextColored(colors.gray,countLabel);
                 if expanded then
                     if gil then line('Gil',colors.gold,tools.gil,nil,gilGain,gilIcon); end
-                    drawItems('Obtained',obtained,size);
+                    drawItems('Obtained',obtained,size,accent);
                 end
             end
             if (stolen.failed or #stolen>0) and section('Stolen') then
                 if stolen.failed then line('Nothing',colors.gray,stolen.failed); end
-                drawItems('Stolen',stolen,size);
+                drawItems('Stolen',stolen,size,accent);
             end
             if (steal or mug or chest) and section('Timers') then
                 if steal then

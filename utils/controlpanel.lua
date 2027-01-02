@@ -157,10 +157,10 @@ local pages = {
     defaultPage,
     {id='session', label='Session', icon=ICON_FA_CLOCK},
     {id='pool', label='Treasure pool', icon=ICON_FA_GEM},
-    {id='crafting', label='Crafting', icon=ICON_FA_HAMMER, accent=const.colors.roseQuartz},
-    {id='digging', label='Digging', icon=ICON_FA_FEATHER, accent=const.colors.chocobo},
+    {id='crafting', label='Crafting', icon=ICON_FA_HAMMER},
+    {id='digging', label='Digging', icon=ICON_FA_FEATHER},
     {id='helm', label='HELM', icon=ICON_FA_LEAF},
-    {id='fishing', label='Fishing', icon=ICON_FA_FISH, accent=const.colors.ocean},
+    {id='fishing', label='Fishing', icon=ICON_FA_FISH},
     {id='dynamis', label='Dynamis', icon=ICON_FA_HOURGLASS},
     {id='support', label='Support', icon=ICON_FA_HEADSET},
 };
@@ -177,8 +177,9 @@ function panel.openPage(id)
 end
 
 local function accentFor(page, helm)
-    if page.id=='helm' then return style.activities[helm.activity()]; end
-    return page.accent or ember;
+    if page.id=='helm' then return style.accent(helm.activity()); end
+    if page==defaultPage or page.id=='support' or page.id=='help' then return ember; end
+    return style.accent(page.id);
 end
 
 local function navigation(helm,width,height,opacity)
@@ -225,7 +226,7 @@ end
 
 local farmInput={''};
 local function farmEditor(terms,run,accent)
-    style.heading(style.emberText,'Saved watch terms');
+    style.heading(style.titleColor('session'),'Saved watch terms');
     ui.TextWrapped('Enter all or part of an item name. Resetting Session pauses saved terms.');
     ui.TextUnformatted('Item name');
     ui.SetNextItemWidth(math.max(1,ui.GetContentRegionAvail()-ui.CalcTextSize('Add')-2*ui.GetStyle().FramePadding.x-ui.GetStyle().ItemSpacing.x));
@@ -265,88 +266,117 @@ local function content(page,run,helm,dynamis,accent)
         if key=='digwindow' and c.digging and c.digging.neverShow then return; end
         if ui.Button(action..activity..' window') then run({'/lootz',key}); end
     end
-    if page.id=='helm' or page.id=='digging' or page.id=='fishing' or page.id=='crafting' then
-        local feature=page.id=='helm' and helm or page.id=='fishing' and fishing or page.id=='crafting' and crafting or digging;
-        local command=page.id=='helm' and 'helm' or page.id=='fishing' and 'fishwindow' or page.id=='crafting' and 'craftwindow' or 'digwindow';
+    local title=accent==ember and style.emberText or accent;
+    local function general()
+        if page.id=='session' then
+            if not style.beginGeneral('session',title) then return; end
+            setting('Show Session','showDrops');
+            style.generalAppearance(c,title,global.save,'session');
+            setting('Obtained items','showObtained');
+            setting('Show item icons','showSessionIcons');
+            style.scrollSettings(c,accent,global.save);
+            setting('Gil','showGil');
+            setting('Stolen items','showStolen');
+            setting('Steal timer','showStealTimer');
+            setting('Mug timer and count','showMugTimer');
+            setting('Chest timer','showChestTimer');
+            setting('Watch list','showFarmList');
+            ui.Separator();
+            style.heading(title,'Activity results');
+            for _,activity in ipairs({'Digging','HELM','Fishing','Crafting'}) do
+                style.includeResults(activity,accent,true);
+            end
+            ui.TableNextColumn();
+            style.heading(title,'Session retention');
+            require('utils/retention').draw(c.sessionState,function() require('utils/sessionstate').update(true); end);
+            ui.Separator();
+            farmEditor(c.farmTerms,run,accent);
+            ui.EndTable();
+        elseif page.id=='pool' then
+            if not style.beginGeneral('pool',title) then return; end
+            toggle('Show pool when populated','showPool','pool');
+            toggle('Show pool history','showSummary','history');
+            style.generalAppearance(c,title,global.save,'pool');
+            setting('Show item icons in pool','showPoolIcons');
+            setting('Show item icons in history','showHistoryIcons');
+            toggle('Hide common items in history','hideCommon','common');
+            toggle('Show priority column','showPri','pri');
+            ui.Separator();
+            style.heading(title,'Pool History');
+            style.scrollLimitSetting(c.poolHistoryState,accent,global.save);
+            ui.TableNextColumn();
+            style.heading(title,'Pool History retention');
+            require('utils/retention').draw(c.poolHistoryState,function() require('utils/sessionstate').update(true); end);
+            ui.Separator();
+            style.heading(title,'Priority labels');
+            for i=1,5 do
+                ui.TextUnformatted('PRI '..i);
+                local label={c.priLabel[i]};
+                ui.SetNextItemWidth(ui.GetContentRegionAvail()*0.68);
+                if ui.InputText('##PRI '..i,label,64) then c.priLabel[i]=label[1]; end
+                if ui.IsItemDeactivatedAfterEdit() then global.save(); end
+            end
+            ui.Separator();
+            ui.TextUnformatted('Inventory Count Display');
+            if ui.BeginCombo('##ownership',c.ownership or 'Always') then
+                for _,mode in ipairs({'Never','Always','On hover'}) do
+                    if ui.Selectable(mode,c.ownership==mode) then c.ownership=mode; global.save(); end
+                end
+                ui.EndCombo();
+            end
+            toggle('Pool alert','poolAlert','poolalert');
+            ui.EndTable();
+        else
+            local action=dynamis.visible() and 'Hide Dynamis timer' or 'Show Dynamis timer';
+            if ui.Button(action) then run({'/lootz','dyna'}); end
+            style.appearanceFields(c,title,global.save,'dynamis',nil,nil,100);
+        end
+    end
+    local function theme()
+        if page.id=='session' then
+            setting('Follow latest log source','sessionFollowSource');
+            style.themePicker('session',c.sessionFollowSource and 'Fallback color' or 'Session');
+        elseif page.id=='pool' then
+            style.themePicker('pool','Treasure Pool');
+            ui.Separator();
+            style.themePicker('poolHistory','Pool History');
+        else
+            style.themePicker('dynamis','Dynamis');
+        end
+    end
+    local function tabs()
+        style.pushTabs(accent);
+        if ui.BeginTabBar('##'..page.id..'_settings_tabs',ImGuiTabBarFlags_DrawSelectedOverline) then
+            if ui.BeginTabItem('General') then general(); ui.EndTabItem(); end
+            if ui.BeginTabItem('Theme') then theme(); ui.EndTabItem(); end
+            ui.EndTabBar();
+        end
+        ui.PopStyleColor(7);
+    end
+    if page~=defaultPage and page.id~='support' and page.id~='help' then
         local left=ui.GetCursorScreenPos();
         local right=left+ui.GetContentRegionAvail();
-        style.heading(accent,page.label);
+        style.heading(title,page.label);
         ui.SameLine();
         local _,top=ui.GetCursorScreenPos();
         local bottom=top+ui.GetFrameHeight();
         -- Replace the native tabs-only border with one rule across the title row.
         ui.PushStyleVar(ImGuiStyleVar_TabBarBorderSize,0);
-        feature.drawSettings(function() windowButton(page.label,command,feature); end);
+        if page.id=='session' or page.id=='pool' or page.id=='dynamis' then
+            tabs();
+        else
+            local feature=page.id=='helm' and helm or page.id=='fishing' and fishing or page.id=='crafting' and crafting or digging;
+            local command=page.id=='helm' and 'helm' or page.id=='fishing' and 'fishwindow' or page.id=='crafting' and 'craftwindow' or 'digwindow';
+            feature.drawSettings(function() windowButton(page.label,command,feature); end);
+        end
         ui.PopStyleVar(1);
         ui.GetWindowDrawList():AddLine({left,bottom},{right,bottom},ui.GetColorU32(accent),1);
         return;
     end
-    style.heading(accent==ember and style.emberText or accent,page.label);
+    style.heading(title,page.label);
     ui.Separator();
     if page==defaultPage then
         appearance(14*ui.GetFontSize());
-    elseif page.id=='session' then
-        if not style.beginGeneral('session',style.emberText) then return; end
-        setting('Show Session','showDrops');
-        style.generalAppearance(c,style.emberText,global.save,'session');
-        setting('Obtained items','showObtained');
-        setting('Show item icons','showSessionIcons');
-        style.scrollSettings(c,accent,global.save);
-        setting('Gil','showGil');
-        setting('Stolen items','showStolen');
-        setting('Steal timer','showStealTimer');
-        setting('Mug timer and count','showMugTimer');
-        setting('Chest timer','showChestTimer');
-        setting('Watch list','showFarmList');
-        ui.Separator();
-        style.heading(style.emberText,'Activity results');
-        for _,activity in ipairs({'Digging','HELM','Fishing','Crafting'}) do
-            style.includeResults(activity,accent,true);
-        end
-        ui.TableNextColumn();
-        style.heading(style.emberText,'Session retention');
-        require('utils/retention').draw(c.sessionState,function() require('utils/sessionstate').update(true); end);
-        ui.Separator();
-        farmEditor(c.farmTerms,run,accent);
-        ui.EndTable();
-    elseif page.id=='pool' then
-        if not style.beginGeneral('pool',style.emberText) then return; end
-        toggle('Show pool when populated','showPool','pool');
-        toggle('Show pool history','showSummary','history');
-        style.generalAppearance(c,style.emberText,global.save,'pool');
-        setting('Show item icons in pool','showPoolIcons');
-        setting('Show item icons in history','showHistoryIcons');
-        toggle('Hide common items in history','hideCommon','common');
-        toggle('Show priority column','showPri','pri');
-        ui.Separator();
-        style.heading(style.emberText,'Pool History');
-        style.scrollLimitSetting(c.poolHistoryState,accent,global.save);
-        ui.TableNextColumn();
-        style.heading(style.emberText,'Pool History retention');
-        require('utils/retention').draw(c.poolHistoryState,function() require('utils/sessionstate').update(true); end);
-        ui.Separator();
-        style.heading(style.emberText,'Priority labels');
-        for i=1,5 do
-            ui.TextUnformatted('PRI '..i);
-            local label={c.priLabel[i]};
-            ui.SetNextItemWidth(ui.GetContentRegionAvail()*0.68);
-            if ui.InputText('##PRI '..i,label,64) then c.priLabel[i]=label[1]; end
-            if ui.IsItemDeactivatedAfterEdit() then global.save(); end
-        end
-        ui.Separator();
-        ui.TextUnformatted('Inventory Count Display');
-        if ui.BeginCombo('##ownership',c.ownership or 'Always') then
-            for _,mode in ipairs({'Never','Always','On hover'}) do
-                if ui.Selectable(mode,c.ownership==mode) then c.ownership=mode; global.save(); end
-            end
-            ui.EndCombo();
-        end
-        toggle('Pool alert','poolAlert','poolalert');
-        ui.EndTable();
-    elseif page.id=='dynamis' then
-        local action=dynamis.visible() and 'Hide Dynamis timer' or 'Show Dynamis timer';
-        if ui.Button(action) then run({'/lootz','dyna'}); end
-        style.appearanceFields(c,style.emberText,global.save,'dynamis',nil,nil,100);
     elseif page.id=='support' then
         ui.TextWrapped('Need help with Lootz or have a suggestion? Message me on Discord.');
         ui.TextColored(style.emberText,'@wee.one');

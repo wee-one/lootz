@@ -1,5 +1,5 @@
 local ui,colors=const.imgui,const.colors;
-local accent=colors.roseQuartz;
+local accent;
 local model=require('crafting/model');
 local style=require('utils/windowstyle');
 local results=require('utils/results');
@@ -107,12 +107,17 @@ local function current(c,row)
             net,missing=net-(value or 0),missing or value==nil;
             if c.showCosts~=false then detail(input,true,edge,c); end
         end
+        local label=not row.output and 'Loss' or missing and 'Net' or net<0 and 'Loss' or 'Profit';
+        ui.TextColored(colors.gray,'=');
+        ui.SameLine();
+        ui.TextColored(colors.white,label);
+        right(edge,missing and '?' or number(math.abs(net))..'g',missing and colors.gray or results.profitColor(net));
         ui.EndGroup();
         ui.EndGroup();
         ui.Separator();
-        local label=not row.output and 'Loss' or missing and 'Net' or net<0 and 'Loss' or 'Profit';
-        ui.TextColored(colors.white,label);
-        right(edge,missing and '?' or number(math.abs(net))..'g',missing and colors.gray or results.profitColor(net));
+        local remaining=model.craftsRemaining(row,inventory);
+        ui.TextColored(colors.white,'Crafts remaining');
+        right(edge,remaining and number(remaining) or '?',remaining and colors.white or colors.gray);
     end
 end
 
@@ -193,6 +198,7 @@ local function contentWidth(c,s,rows,limit,size,stats,labelWidth)
 end
 
 function view.draw()
+    accent=style.accent('crafting');
     if not model.visible then return; end
     local c,s=global.session.crafting,model.session;
     local gross,cost,gph,missing=model.stats();

@@ -166,7 +166,7 @@ local function configure(config)
         if migrate then config.fatigue[key]=T{}; end
         local list=T{};
         for _,row in ipairs(config.history[key]) do
-            if migrate and row.item and not row.standard then advance(config.fatigue[key],row.zone); end
+            if migrate and (row.item or row.tooLow) and not row.standard then advance(config.fatigue[key],row.zone); end
             if row.item and not row.lost then
                 config.catalog[row.item]=true;
             end
@@ -374,7 +374,7 @@ end
 local function newWarning(list,zone)
     for i=#list,1,-1 do
         local row=list[i];
-        if row.item then break; end
+        if row.item or row.tooLow then break; end
         if row.fatigue and row.zone==zone then return false; end
     end
     return true;
@@ -385,7 +385,8 @@ function model.record(a)
     local c,s=model.config,model.session[a.key];
     c.lastAction=a.actionTime or os.time();
     local changed=a.broken or retention.keep(c);
-    if a.outcome=='lost' or a.outcome=='success' then
+    local find=a.outcome=='lost' or a.outcome=='success';
+    if find then
         local lost=a.outcome=='lost';
         s.lastItem,s.lastLost,s.scrollTo=a.item,lost,a.item;
         if lost then
@@ -397,6 +398,10 @@ function model.record(a)
             c.catalog[a.item]=true;
         end
         addHistory(a.key,T{item=a.item,zone=a.zone,lost=lost or nil,standard=not c.horizon or nil});
+    elseif a.outcome=='tooLow' then
+        addHistory(a.key,T{tooLow=true,zone=a.zone,standard=not c.horizon or nil});
+    end
+    if find or a.outcome=='tooLow' then
         changed=true;
         if c.horizon then
             advance(c.fatigue[a.key],a.zone);

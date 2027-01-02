@@ -54,30 +54,30 @@ function poolHistory.window()
         if left~=x or top~=y then ui.SetWindowPos({left,top},ImGuiCond_Always); end
     end
     if visible then
-        style.heading(style.emberText,title);
+        style.heading(style.titleColor('poolHistory'),title);
         ui.SameLine();
         ui.SetCursorPosX(ui.GetWindowWidth()-layout.WindowPadding.x-controls);
         if style.headerControls(controls) then
             style.pushFont(global.iconFont or font,size);
-            if style.cog(chevron..'###history_expand',style.emberText) then expanded=not expanded; end
+            if style.cog(chevron..'###history_expand',style.titleColor('poolHistory')) then expanded=not expanded; end
             ui.SameLine();
-            if style.cog(ICON_FA_GEAR..'##history_settings',colors.ember) then
+            if style.cog(ICON_FA_GEAR..'##history_settings',style.accent('poolHistory')) then
                 require('utils/controlpanel').openPage('pool');
             end
             ui.PopFont();
             ui.SameLine();
-            if style.cog('X##history_close',colors.ember) then
+            if style.cog('X##history_close',style.accent('poolHistory')) then
                 c.showSummary=false;
                 global.save();
             end
         end
         if expanded then
             ui.Separator();
-            results.draw(rows,'poolHistory',size,colors.ember,nil,'##history_items',limit);
+            results.draw(rows,'poolHistory',size,style.accent('poolHistory'),nil,'##history_items',limit);
             ui.Separator();
             ui.PushStyleVar(ImGuiStyleVar_FrameBorderSize,0);
-            style.buttons(colors.ember,true);
-            ui.PushStyleColor(ImGuiCol_Text,style.emberText);
+            style.buttons(style.accent('poolHistory'),true);
+            ui.PushStyleColor(ImGuiCol_Text,style.titleColor('poolHistory'));
             if ui.SmallButton(footer..'###history_common') then toggleCommon(); end
             ui.PopStyleColor(4);
             ui.PopStyleVar(1);

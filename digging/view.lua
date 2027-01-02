@@ -1,6 +1,7 @@
 local priceEditorPopup=require('utils/priceeditor');
 local rateDisplay=require('utils/gph');
 local colors = const.colors;
+local accent;
 local imgui  = const.imgui;
 
 local conditions = require('utils/digconditions');
@@ -107,8 +108,8 @@ end
 
 local function borderlessButton(label)
     imgui.PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0);
-    windowStyle.buttons(colors.chocobo, true);
-    imgui.PushStyleColor(ImGuiCol_Text, colors.chocobo);
+    windowStyle.buttons(accent, true);
+    imgui.PushStyleColor(ImGuiCol_Text, accent);
     local clicked = imgui.SmallButton(label);
     imgui.PopStyleColor(4);
     imgui.PopStyleVar();
@@ -144,22 +145,22 @@ end
 local function drawHistory(d,size,limit)
     local list=d.history or {};
     if #list==0 then
-        if model.missCount>0 then imgui.TextColored(colors.chocobo,missLabel());
+        if model.missCount>0 then imgui.TextColored(accent,missLabel());
         else imgui.TextColored(colors.gray,'No digging history yet'); end
         return;
     end
     local last,first;
-    historyPage,last,first=windowStyle.historyPage(#list,historyPage,colors.chocobo);
+    historyPage,last,first=windowStyle.historyPage(#list,historyPage,accent);
     local showMisses=historyPage==1 and model.missCount>0;
     local scroll=last-first+1+(showMisses and 1 or 0)>limit;
     if scroll then
-        windowStyle.scrollbars(colors.chocobo);
+        windowStyle.scrollbars(accent);
         imgui.PushStyleColor(ImGuiCol_ChildBg,{0,0,0,0});
         imgui.BeginChild('##dig_history_'..historyPage,{0,imgui.GetTextLineHeightWithSpacing()*limit},0);
     end
     local resources=AshitaCore:GetResourceManager();
     if showMisses then
-        imgui.TextColored(colors.chocobo,missLabel());
+        imgui.TextColored(accent,missLabel());
         if followHistory and scroll then imgui.SetScrollHereY(0); end
     end
     for i=last,first,-1 do
@@ -193,6 +194,7 @@ function view.visible()
 end
 
 view.window = function()
+    accent=windowStyle.accent('digging');
     local mounted = false;
     local buffs = tools.getBuffs();
     if (buffs ~= nil) then
@@ -349,7 +351,7 @@ view.window = function()
         if visible then
             if timing then model.resumeTimer(elapsed,now); end
             if d.showIcons~=false then itemIcon('Chocobo Fthr.', iconSize); end
-            windowStyle.heading(colors.chocobo, title);
+            windowStyle.heading(accent, title);
             local closeX = imgui.GetWindowWidth() - style.WindowPadding.x - closeWidth;
             local cogX = closeX - style.ItemSpacing.x - cogWidth;
             if bagFull then
@@ -361,7 +363,7 @@ view.window = function()
             imgui.SetCursorPosX(cogX);
             windowStyle.pushFont(global.iconFont or imgui.GetFont(), iconSize);
             local hovered = windowStyle.headerControls(cogWidth + style.ItemSpacing.x + closeWidth);
-            if hovered and windowStyle.cog(ICON_FA_GEAR .. '##digSettings',colors.chocobo) then
+            if hovered and windowStyle.cog(ICON_FA_GEAR .. '##digSettings',accent) then
                 panel.openPage('digging');
             end
             imgui.PopFont();
@@ -373,7 +375,7 @@ view.window = function()
                     model.pauseTimer();
                 end
             end
-            windowStyle.progress(remaining,itemLimit,colors.chocobo,remaining>10 and colors.white or colors.coral,5*scale);
+            windowStyle.progress(remaining,itemLimit,accent,remaining>10 and colors.white or colors.coral,5*scale);
 
             if ore.ore and d.showIcons~=false then itemIcon(ore.ore, iconSize); end
             imgui.TextColored(colors.gray, oreTitle);
@@ -401,7 +403,7 @@ view.window = function()
 
             imgui.TextColored(colors.gray,'Cooldown');
             drawRightAligned(digStatus,digStatus=='[Dig]' and colors.green or colors.coral);
-            results.summary('##digSummary',colors.chocobo,windowAlpha,labelWidth,{
+            results.summary('##digSummary',accent,windowAlpha,labelWidth,{
                 {'Acc',accuracy,'Gross',formatNumber(grossGil)},
                 {'Items',items,'Cost',formatNumber(greensCost)},
                 {'Greens',greensText,'Net',formatNumber(netProfit),gilColor=results.profitColor(netProfit),
@@ -417,7 +419,7 @@ view.window = function()
             imgui.Separator();
             local historyVisible=showHistory and global.session.showDigResults;
             local switch,clear,toggle=windowStyle.sessionControls(showHistory,global.session.showDigResults,
-                colors.chocobo,'Digging','This also resets the tracked daily find count.');
+                accent,'Digging','This also resets the tracked daily find count.');
             if switch then
                 showHistory,historyPage=not showHistory,nil;
                 if not global.session.showDigResults then view.toggleResults(); end
@@ -429,7 +431,7 @@ view.window = function()
             if toggle then view.toggleResults(); end
             if historyVisible then drawHistory(d,iconSize,limit); end
             if scroll then
-                windowStyle.scrollbars(colors.chocobo);
+                windowStyle.scrollbars(accent);
                 if d.autoScroll~=false then
                     local target=model.lastDiscarded and lostRows or rows;
                     target.scrollTo=scrollTo;
@@ -437,11 +439,11 @@ view.window = function()
             end
             if showResults then scrollTo=nil; end
             rows.opacity,lostRows.opacity=windowAlpha,windowAlpha;
-            results.draw(rows,'digging',iconSize,colors.chocobo,not model.lastDiscarded and model.lastItem or nil,
+            results.draw(rows,'digging',iconSize,accent,not model.lastDiscarded and model.lastItem or nil,
                 '##dig_items',limit,lostRows,lostTitle,model.lastDiscarded and model.lastItem or nil);
             if scroll then imgui.PopStyleColor(4); end
             if showResults and #model.ignoredDigs > 0 then drawIgnored(); end
-            priceEditorPopup.popup('digging',colors.chocobo);
+            priceEditorPopup.popup('digging',accent);
         else
             model.pauseTimer();
         end

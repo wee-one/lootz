@@ -117,6 +117,12 @@ local function finish(data)
     consume(row.inputs,result.crystal~=0 and result.crystal or recipe and recipe.crystal);
     if not success then
         for _,id in ipairs(result.lost) do consume(row.inputs,id); end
+        -- A break may spare ingredients that are still required for the next craft.
+        if recipe then
+            row.requirements=T{};
+            consume(row.requirements,recipe.crystal);
+            for _,id in ipairs(recipe.ingredients) do consume(row.requirements,id); end
+        end
     elseif recipe then
         for _,id in ipairs(recipe.ingredients) do consume(row.inputs,id); end
     elseif #data>=52 then

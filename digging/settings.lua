@@ -3,7 +3,7 @@ local style = require('utils/windowstyle');
 local settings = {};
 
 local function generalSettings(digging,windowButton)
-    local accent=const.colors.chocobo;
+    local accent=style.accent('digging');
     if not style.beginGeneral('digging',accent) then return; end
     local d=global.session.digging;
     if windowButton and not d.neverShow then windowButton(); end
@@ -25,14 +25,18 @@ local function generalSettings(digging,windowButton)
 end
 
 function settings.draw(digging,windowButton)
-    style.pushTabs(const.colors.chocobo);
+    style.pushTabs(style.accent('digging'));
     if imgui.BeginTabBar('##dig_settings_tabs',ImGuiTabBarFlags_DrawSelectedOverline) then
         if imgui.BeginTabItem('General') then
             generalSettings(digging,windowButton);
             imgui.EndTabItem();
         end
         if imgui.BeginTabItem('Prices') then
-            require('utils/priceeditor').draw(const.colors.chocobo, 'digging');
+            require('utils/priceeditor').draw(style.accent('digging'), 'digging');
+            imgui.EndTabItem();
+        end
+        if imgui.BeginTabItem('Theme') then
+            style.themePicker('digging','Digging');
             imgui.EndTabItem();
         end
         imgui.EndTabBar();

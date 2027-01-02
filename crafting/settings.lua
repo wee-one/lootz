@@ -1,4 +1,5 @@
-local ui,accent=const.imgui,const.colors.roseQuartz;
+local ui=const.imgui;
+local accent;
 local style=require('utils/windowstyle');
 local model=require('crafting/model');
 local tracker=require('crafting/tracker');
@@ -48,11 +49,16 @@ local function general(windowButton)
 end
 
 function settings.draw(windowButton)
+    accent=style.accent('crafting');
     style.pushTabs(accent);
     if ui.BeginTabBar('##craft_settings',ImGuiTabBarFlags_DrawSelectedOverline) then
         if ui.BeginTabItem('General') then general(windowButton); ui.EndTabItem(); end
         if ui.BeginTabItem('Prices') then
             require('utils/priceeditor').draw(accent,'crafting');
+            ui.EndTabItem();
+        end
+        if ui.BeginTabItem('Theme') then
+            style.themePicker('crafting','Crafting');
             ui.EndTabItem();
         end
         ui.EndTabBar();

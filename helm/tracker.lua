@@ -49,6 +49,9 @@ function tracker.new(hooks)
             and inventory.ready and (inventory.totals[a.item] or 0)==a.before then
             a.outcome='lost';
             a.broken=a.flag==1 or (a.breakText and a.toolLost);
+        elseif a.tooLow and a.matched and a.item==0 then
+            a.outcome='tooLow';
+            a.broken=a.flag==1 or (a.breakText and a.toolLost);
         elseif a.key and a.breakText and a.toolLost then
             a.outcome='break';
             a.broken=true;
@@ -100,7 +103,13 @@ function tracker.new(hooks)
         observe(a,'IN',e);
         if e.blocked or e.injected then return; end
         local data=e.data;
-        if e.id==0x034 and math.min(e.size or #data,#data)>=46 then
+        if e.id==0x03A and a.key=='logging' and (e.size or #data)==20 and #data>=20 then
+            -- Rotting Timber can precede the point result. Confirm both at settlement.
+            if uint(data,4)==a.player and uint(data,8)==a.target and word(data,14)==a.index
+                and word(data,16)==26 and word(data,18)==5 then
+                a.tooLow=true;
+            end
+        elseif e.id==0x034 and math.min(e.size or #data,#data)>=46 then
             local id,index=uint(data,4),word(data,40);
             if id~=a.target or index~=a.index or word(data,42)~=a.zone then
                 if not a.gain then a.conflict=true; end
@@ -156,6 +165,8 @@ function tracker.new(hooks)
         local info=tracker.activities[a.key];
         if lower:find('your '..info.name:lower()..' breaks',1,true) then a.breakText=true; end
         -- Never infer a level from a delta or from another character's skill.
+        -- The game calls the Excavation skill 'excavating'.
+        if a.key=='excavation' then lower=lower:gsub('your excavating ','your excavation '); end
         local increase=lower:match('your '..a.key..' skill has increased (.+)')
             or lower:match('your '..a.key..' skill increases (.+)')
             or lower:match('your '..a.key..' level increases (.+)');

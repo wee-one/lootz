@@ -365,6 +365,46 @@ function style.scaleField(label,value,width)
     return changed,ui.IsItemDeactivatedAfterEdit() or done;
 end
 
+local function themeField(id)
+    local c=global.session;
+    if id=='crafting' and c.crafting then return c.crafting,'accent'; end
+    return c,id..'Accent';
+end
+
+function style.accent(id)
+    local config,key=themeField(id);
+    if config[key] then return config[key]; end
+    if id=='cast' then return style.accent('fishing'); end
+    if id=='poolHistory' then return style.accent('pool'); end
+    if id=='crafting' then return const.colors.amethyst; end
+    if id=='digging' then return const.colors.chocobo; end
+    if id=='fishing' then return const.colors.ocean; end
+    if id=='dynamis' then return const.colors.white; end
+    return style.activities[id] or const.colors.ember;
+end
+
+function style.titleColor(id)
+    local color=style.accent(id);
+    return color==const.colors.ember and style.emberText or color;
+end
+
+function style.themePicker(id,label)
+    local config,key=themeField(id);
+    local color=style.accent(id);
+    local rgb={color[1],color[2],color[3]};
+    ui.PushID(id);
+    style.heading(color,label or 'Theme');
+    ui.SetNextItemWidth(math.min(ui.GetContentRegionAvail(),16*ui.GetFontSize()));
+    local changed=ui.ColorPicker3('##theme_inline',rgb,ImGuiColorEditFlags_NoSidePreview);
+    if changed then config[key]={rgb[1],rgb[2],rgb[3],1}; end
+    if ui.IsItemDeactivatedAfterEdit() or (changed and not ui.IsItemActive()) then global.save(); end
+    if ui.Button('Reset to Default') then
+        config[key]=nil;
+        global.save();
+    end
+    ui.PopID();
+end
+
 function style.beginGeneral(id,accent)
     local flags=bit.bor(ImGuiTableFlags_SizingStretchSame,ImGuiTableFlags_BordersInnerV,ImGuiTableFlags_NoSavedSettings);
     if not ui.BeginTable('##'..id..'_settings_columns',2,flags) then return false; end

@@ -1,5 +1,5 @@
 local ui = const.imgui;
-local accent = const.colors.ocean;
+local accent;
 local style = require('utils/windowstyle');
 local data = require('fishing/data');
 local search = {''};
@@ -82,11 +82,18 @@ end
 
 function settings.draw(windowButton)
     local c = data.config();
+    accent=style.accent('fishing');
     style.pushTabs(accent);
     if ui.BeginTabBar('##fish_settings_tabs_v2',ImGuiTabBarFlags_DrawSelectedOverline) then
         if ui.BeginTabItem('General') then general(c,windowButton); ui.EndTabItem(); end
         if ui.BeginTabItem('Prices') then require('utils/priceeditor').draw(accent,'fishing'); ui.EndTabItem(); end
-        if ui.BeginTabItem('Fishing Log',nil,ImGuiTabItemFlags_Trailing) then fishingLog(c); ui.EndTabItem(); end
+        if ui.BeginTabItem('Fishing Log') then fishingLog(c); ui.EndTabItem(); end
+        if ui.BeginTabItem('Theme') then
+            style.themePicker('fishing','Fishing');
+            ui.Separator();
+            style.themePicker('cast','Cast window');
+            ui.EndTabItem();
+        end
         ui.EndTabBar();
     end
     ui.PopStyleColor(7);

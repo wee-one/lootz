@@ -33,6 +33,16 @@ function model.load()
 end
 model.load();
 
+function model.craftsRemaining(row,inventory)
+    local required=row.output and row.inputs or row.requirements;
+    if not inventory.ready or not required or #required<2 then return nil; end
+    local remaining=math.huge;
+    for _,item in ipairs(required) do
+        remaining=math.min(remaining,math.floor((inventory.totals[item.id] or 0)/item.count));
+    end
+    return remaining;
+end
+
 function model.lastResult()
     local s=model.session;
     if s.HQ+s.NQ+s.Break+(s.Unknown or 0)>0 then

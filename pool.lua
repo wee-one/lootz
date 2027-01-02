@@ -84,10 +84,10 @@ local function drawPool(pool, hovered)
             local width=imgui.CalcTextSize(label);
             badgeWidth=math.max(badgeWidth,width);
             imgui.SetCursorPosX(imgui.GetCursorPosX()+math.floor((badgeWidth-width)/2));
-            imgui.TextColored(style.emberText,label);
+            imgui.TextColored(style.titleColor('pool'),label);
             imgui.PopFont();
         else
-            style.heading(style.emberText,label);
+            style.heading(style.titleColor('pool'),label);
         end
     end
 
@@ -174,7 +174,7 @@ treasurePool.window = function(pool)
     imgui.SetNextWindowBgAlpha(1 - (c.poolTransparency or c.transparency) / 100);
     imgui.SetNextWindowSize({0, 0}, ImGuiCond_Always);
     if imgui.Begin('poolWindow', true, ImGuiWindowFlags_NoDecoration) then
-        style.heading(style.emberText,'Treasure Pool');
+        style.heading(style.titleColor('pool'),'Treasure Pool');
         imgui.SameLine();
         style.pushFont(global.iconFont or imgui.GetFont(),imgui.GetFontSize());
         local width=imgui.CalcTextSize(ICON_FA_GEAR)+2*imgui.GetStyle().FramePadding.x;
@@ -183,7 +183,7 @@ treasurePool.window = function(pool)
             -- Let the auto-sized window shrink again when Lot and Pass disappear.
             local start=imgui.GetCursorPosX();
             imgui.SetCursorPosX(start+math.max(0,imgui.GetContentRegionAvail()-width));
-            if style.cog(ICON_FA_GEAR..'##pool_settings',colors.ember) then
+            if style.cog(ICON_FA_GEAR..'##pool_settings',style.accent('pool')) then
                 require('utils/controlpanel').openPage('pool');
             end
         end
