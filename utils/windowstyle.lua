@@ -2,7 +2,7 @@ local ui = const.imgui;
 local style = {};
 style.activities = {
     harvesting={80/255,207/255,160/255,1},
-    excavation={229/255,163/255,92/255,1},
+    excavation={1,1,1,1},
     logging={210/255,141/255,103/255,1},
     mining={178/255,139/255,232/255,1},
 };

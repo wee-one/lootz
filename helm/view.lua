@@ -225,13 +225,26 @@ local function appearance(c)
     return scale,transparency;
 end
 
+local stackSizes={};
+local function formatTools(id,count)
+    if not count then return num(count); end
+    local size=stackSizes[id];
+    if not size then
+        local item=AshitaCore:GetResourceManager():GetItemById(id);
+        size=item and item.StackSize;
+        if not size or size<1 then return num(count); end
+        stackSizes[id]=size;
+    end
+    return string.format('%d (%d + %d)',count,math.floor(count/size),count%size);
+end
+
 local function summary(key,info,s)
     local seconds,gross,cost,net,gph=model.stats(key);
     gph=rateDisplay.display(model.session[key],gph);
     local timer=('%d:%02d:%02d'):format(math.floor(seconds/3600),math.floor(seconds/60)%60,seconds%60);
     local stock=inventory.ready and (inventory.totals[info.tool] or 0);
     local rows={
-        {info.name..'s',num(stock),'Gross',num(gross),valueColor=stock and stock<13 and colors.coral or colors.white},
+        {info.name..'s',formatTools(info.tool,stock),'Gross',num(gross),valueColor=stock and stock<13 and colors.coral or colors.white},
         {'Broken',num(s.broken),'Cost',num(cost)},
         {'Finds',num(s.total),'Net',num(net),gilColor=results.profitColor(net)},
         {'Time',timer,'GPH',num(gph),running=model.timerRunning(key),

@@ -27,6 +27,7 @@ function helm.packetOut(e) observer.packetOut(e); end
 function helm.packetIn(e)
     observer.packetIn(e);
     if e.id==0x00A or e.id==0x00B then
+        model.leaveNode();
         autoVisible=false;
         model.stopTimer(true);
     end
@@ -46,6 +47,7 @@ function helm.drawSettings(windowButton)
     view.drawSettings(windowButton);
 end
 function model.changed()
+    model.leaveNode();
     autoVisible=false;
     view.reset();
     observer=tracker.new({start=show,finish=finish});

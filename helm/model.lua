@@ -154,12 +154,14 @@ local function configure(config)
     config.fatigue=config.fatigue or T{};
     config.caps=config.caps or T{};
     config.skillCaps=config.skillCaps or T{};
+    config.lifetime=config.lifetime or T{};
     local folder=settings.settings_path():gsub('[/\\]+$','');
     local root=folder:match('^(.*[/\\])[^/\\]+$');
     capLog=root..'helmcaps.csv';
     prices.loadHelm(root,model.name);
     for _,key in ipairs(tracker.order) do
         config.history[key]=config.history[key] or T{};
+        config.lifetime[key]=config.lifetime[key] or T{};
         config.caps[key]=config.caps[key] or T{};
         config.skillCaps[key]=config.skillCaps[key] or T{};
         local migrate=not config.fatigue[key];
@@ -380,11 +382,38 @@ local function newWarning(list,zone)
     return true;
 end
 
+local lastNode;
+function model.leaveNode()
+    lastNode=nil;
+end
+
+local function recordLifetime(a)
+    local success=a.outcome=='success';
+    -- Empty replies can also accompany a Too low result. A timeout alone is inconclusive.
+    local miss=a.matched and a.item==0 and a.outcome~='tooLow';
+    local broken=a.broken or (miss and a.flag==1);
+    -- Count consecutive confirmed trades at one point as a single visit.
+    local newNode=false;
+    if a.matched and a.target and a.target~=0 then
+        newNode=not lastNode or lastNode.target~=a.target or lastNode.zone~=a.zone or lastNode.key~=a.key;
+        if newNode then lastNode={target=a.target,zone=a.zone,key=a.key}; end
+    end
+    if not (success or miss or broken or newNode) then return false; end
+    local zones=model.config.lifetime[a.key];
+    local totals=zones[a.zone] or T{items=T{},misses=0,broken=0};
+    zones[a.zone]=totals;
+    if newNode then totals.nodes=(totals.nodes or 0)+1; end
+    if success then totals.items[a.item]=(totals.items[a.item] or 0)+1; end
+    if miss then totals.misses=totals.misses+1; end
+    if broken then totals.broken=totals.broken+1; end
+    return true;
+end
+
 function model.record(a)
     if not a.key or a.outcome=='conflict' then return; end
     local c,s=model.config,model.session[a.key];
     c.lastAction=a.actionTime or os.time();
-    local changed=a.broken or retention.keep(c);
+    local changed=recordLifetime(a) or retention.keep(c);
     local find=a.outcome=='lost' or a.outcome=='success';
     if find then
         local lost=a.outcome=='lost';
